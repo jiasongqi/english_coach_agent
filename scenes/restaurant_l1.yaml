@@ -1,0 +1,45 @@
+scene_id: "restaurant_l1"
+name: "Fast Food Ordering"
+level: "L1"
+goal: "Order one food and one drink, and confirm the price"
+difficulty: "basic"
+
+required_patterns:
+  - "I'd like ..."
+required_words:
+  - "pizza"
+  - "juice"
+  - "burger"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hello! Can I help you?"
+  - role: "user"
+    expected: "I'd like a pizza, please."
+  - role: "coach"
+    text: "Anything to drink?"
+  - role: "user"
+    expected: "I'd like a juice."
+  - role: "coach"
+    text: "That's 10 dollars."
+  - role: "user"
+    expected: "Thank you."
+
+progression:
+  - id: order_food
+    required_words:
+      - pizza
+      - burger
+  - id: order_drink
+    required_words:
+      - juice
+  - id: confirm_price
+    required_patterns:
+      - thank
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

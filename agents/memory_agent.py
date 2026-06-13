@@ -1,0 +1,68 @@
+import json
+import os
+from datetime import datetime
+from models.schema import LearningEvent
+
+
+class MemoryAgent:
+    def __init__(self, name: str, base_path: str = "memory"):
+        self.name = name
+        self.base_path = base_path
+        os.makedirs(base_path, exist_ok=True)
+        self.profile = self._load_json('profile.json')
+        self.mastery = self._load_json('mastery.json')
+        self.mistake = self._load_json('mistake.json')
+
+    def _load_json(self, filename):
+        path = os.path.join(self.base_path, filename)
+        if os.path.exists(path):
+            with open(path, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        return {}
+
+    def _save_json(self, filename, data):
+        with open(os.path.join(self.base_path, filename), 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+
+    def append_learning_event(self, event: LearningEvent):
+        path = os.path.join(self.base_path, 'learning_event.jsonl')
+        with open(path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(event.__dict__, ensure_ascii=False) + '\n')
+
+    def update_mastery(self, updates: dict):
+        for category, items in updates.items():
+            if category not in self.mastery:
+                self.mastery[category] = {}
+            for key, delta in items.items():
+                self.mastery[category][key] = round(self.mastery[category].get(key, 0.5) + delta, 2)
+        self._save_json('mastery.json', self.mastery)
+
+    def update_mistake(self, mistakes: list):
+        error_counts = self.mistake.get('error_type_counts', {})
+        for m in mistakes:
+            error_counts[m] = error_counts.get(m, 0) + 1
+        self.mistake['error_type_counts'] = error_counts
+        self._save_json('mistake.json', self.mistake)
+
+    def reply(self, content: str, eval_result=None, state: dict = None):
+        if eval_result is None:
+            return
+        if state is None:
+            state = {}
+
+        event = LearningEvent(
+            timestamp=datetime.now().isoformat(),
+            scene=state.get('scene_id', ''),
+            step=eval_result.current_step,
+            pattern=state.get('required_patterns', [None])[0],
+            words=[w for w in state.get('required_words', []) if w in content.lower()],
+            pass_=eval_result.pass_,
+            mistakes=eval_result.mistakes
+        )
+        self.append_learning_event(event)
+
+        if eval_result.mastery_updates:
+            self.update_mastery(eval_result.mastery_updates)
+
+        if eval_result.mistakes:
+            self.update_mistake(eval_result.mistakes)

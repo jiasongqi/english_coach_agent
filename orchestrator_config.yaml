@@ -1,0 +1,31 @@
+model:
+  type: openai_chat
+  config_name: gpt-4o-mini
+  temperature: 0.3
+
+interaction_mode: text_only
+scene_override: ""          # 留空自动使用默认场景
+user_level: L1
+
+pipeline:
+  - step: correction_agent
+    desc: 输入净化与错误分类
+  - step: memory_agent
+    desc: 记忆读写与升降级判定
+  - step: coach_agent
+    desc: 生成带选项的教学回复
+
+memory:
+  temporary:
+    enable: true
+    max_turns: 10
+  long_term:
+    enable: true
+    schema_path: ./memory_schema.json
+    vector_db: false
+
+scenes:
+  - self_introduction
+  - fast_food_order
+  - supermarket_shopping
+  default: fast_food_order

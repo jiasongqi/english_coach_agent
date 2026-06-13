@@ -1,0 +1,27 @@
+{
+  "user_basic": {
+    "user_id": "u001",
+    "current_level": "L1",
+    "streak_days": 0,
+    "total_practice_minutes": 0
+  },
+  "vocabulary": {
+    "mastered": [],
+    "learning": [],
+    "weak": []
+  },
+  "grammar": {
+    "mastered_patterns": [],
+    "learning_patterns": [],
+    "common_errors": []
+  },
+  "phonetics": {
+    "weak_phonemes": []
+  },
+  "scene_progress": {},
+  "recent_errors": [],
+  "workplace_sync": {
+    "pending_vocab": [],
+    "pending_scenes": []
+  }
+}
