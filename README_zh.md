@@ -8,15 +8,28 @@
 
 ## 概述
 
-一款 AI 驱动的英语口语教练，专为零基础成年人设计，通过互动角色扮演场景帮助练习日常对话。系统采用多 Agent 架构，分别负责教学、评估和记忆管理。
+一款 AI 驱动的英语口语教练，专为零基础成年人设计，通过互动角色扮演场景帮助练习日常对话。系统采用多 Agent 架构，分别负责教学、评估和记忆管理，并配备自适应学习引擎（SM-2 间隔复习 + 知识图谱）。
 
 ## 功能特性
 
 - **多 Agent 架构**：教练、评估官、记忆管理三个 Agent 协同工作
+- **自适应学习引擎**：SM-2 + ML 混合间隔复习，知识图谱驱动推荐
 - **场景化学习**：练习真实场景（餐厅点餐、超市购物等）
 - **自适应难度**：根据表现自动调整等级（L1-L4）
 - **进度追踪**：掌握度追踪、错误分析、学习事件日志
 - **选择模式**：L1 学员获得 A/B/C 选项；L2+ 允许自由输入
+
+## 自适应闭环
+
+```
+Observe → Evaluate → Adapt → Practice → Re-evaluate
+```
+
+1. **Observe**：接收评估结果
+2. **Evaluate**：更新 mastery 掌握度
+3. **Adapt**：升降级决策 + SM-2 调度 + ML 调节
+4. **Practice**：知识图谱驱动推荐下一练习
+5. **Re-evaluate**：进入下一轮
 
 ## 项目结构
 
@@ -28,13 +41,19 @@ english_coach_agent/
 ├── memory_schema.json              # 记忆 Schema 模板
 ├── orchestrator_config.yaml        # 配置文件
 ├── models/
-│   └── schema.py                   # 数据类（EvaluationResult, LearningEvent, SceneDefinition）
+│   └── schema.py                   # 数据类
 ├── agents/
 │   ├── __init__.py
 │   ├── coach_agent.py              # 教练 Agent（LLM 驱动）
 │   ├── evaluator_agent.py          # 评估 Agent（LLM 驱动）
-│   ├── memory_agent.py             # 记忆管理 Agent
-│   └── model_client.py             # 模型客户端工具
+│   └── memory_agent.py             # 记忆管理 Agent
+├── adaptive/                       # 自适应学习引擎
+│   ├── engine.py                   # AdaptiveEngine 门面
+│   ├── scheduler.py                # SM-2 + ML 混合调度器
+│   ├── knowledge_graph.py          # 知识图谱（vocab ↔ pattern ↔ scene）
+│   ├── recommender.py              # 规则推荐引擎
+│   ├── policy.py                   # LearningPolicy 配置
+│   └── ef_adjuster.py              # ML 调节器
 ├── scenes/
 │   └── restaurant_l1.yaml          # 场景定义（含进度）
 ├── prompts/
@@ -83,15 +102,6 @@ python app.py
   - `/status` - 查看进度
   - `quit` 或 `exit` - 退出
 
-## AgentScope 2.0
-
-本项目使用 [AgentScope 2.0](https://docs.agentscope.io/zh/v2) 进行 Agent 编排。
-
-- `Agent` 类，需传入 `system_prompt` 和 `model`
-- `OpenAIChatModel` 配合 `OpenAICredential` 使用
-- `UserMsg` 用于消息传递
-- 异步 `reply()` 方法
-
 ## 场景示例
 
 ### 餐厅点餐 (restaurant_l1)
@@ -109,12 +119,27 @@ Tina: Great job! Anything to drink? ✨
 
 ## 等级系统
 
-| 等级 | 描述 | 模式 |
-|------|------|------|
-| L1 | 零基础，≤5 词 | 选择题 |
-| L2 | 入门，≤8 词 | 自由输入 |
-| L3 | 进阶 | 自由输入 |
-| L4 | 高级 | 自由输入 |
+| 等级 | 描述 | 句子长度 | 模式 |
+|------|------|----------|------|
+| L1 | 零基础 | ≤5 词 | 选择题 |
+| L2 | 入门 | ≤8 词 | 自由输入 |
+| L3 | 进阶 | 不限 | 自由输入 |
+| L4 | 高级 | 不限 | 自由输入 |
+
+## 自适应引擎模块
+
+| 模块 | 功能 |
+|------|------|
+| `engine.py` | AdaptiveEngine 门面，5 步闭环 |
+| `scheduler.py` | SM-2 + ML 混合间隔复习调度 |
+| `knowledge_graph.py` | 知识图谱（vocab ↔ pattern ↔ scene） |
+| `recommender.py` | 规则推荐引擎 |
+| `policy.py` | LearningPolicy 配置化阈值 |
+| `ef_adjuster.py` | 线性回归 ML 调节 easiness factor |
+
+## AgentScope 2.0
+
+本项目使用 [AgentScope 2.0](https://docs.agentscope.io/zh/v2) 进行 Agent 编排。
 
 ## License
 

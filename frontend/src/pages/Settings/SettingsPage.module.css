@@ -1,0 +1,140 @@
+.page {
+  padding: var(--space-lg);
+  padding-top: calc(var(--space-lg) + var(--safe-top));
+}
+
+.header {
+  margin-bottom: var(--space-xl);
+}
+
+.title {
+  font-size: var(--font-2xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+.section {
+  margin-bottom: var(--space-xl);
+}
+
+.sectionTitle {
+  font-size: var(--font-md);
+  font-weight: 600;
+  margin: 0 0 var(--space-sm);
+  color: var(--text-secondary);
+}
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid #F3F4F6;
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.label {
+  font-size: var(--font-md);
+  color: var(--text-primary);
+}
+
+.value {
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggleSlider {
+  position: absolute;
+  inset: 0;
+  background: #D1D5DB;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.toggleSlider::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: var(--radius-full);
+  transition: transform 0.2s;
+}
+
+.toggle input:checked + .toggleSlider {
+  background: var(--color-primary);
+}
+
+.toggle input:checked + .toggleSlider::before {
+  transform: translateX(20px);
+}
+
+.sliderContainer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.slider {
+  width: 120px;
+  accent-color: var(--color-primary);
+}
+
+.slider:disabled {
+  opacity: 0.5;
+}
+
+.sliderValue {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  width: 36px;
+}
+
+.about {
+  text-align: center;
+  padding: var(--space-lg);
+}
+
+.aboutTitle {
+  font-size: var(--font-lg);
+  font-weight: 600;
+  margin: 0 0 var(--space-xs);
+}
+
+.aboutVersion {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  margin: 0 0 var(--space-sm);
+}
+
+.aboutDesc {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  margin: 0;
+}

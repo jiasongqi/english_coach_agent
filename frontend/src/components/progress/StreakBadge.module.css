@@ -1,0 +1,23 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  background: linear-gradient(135deg, #FFF3E0, #FFE0B2);
+  border-radius: var(--radius-full);
+}
+
+.fire {
+  font-size: var(--font-lg);
+}
+
+.count {
+  font-size: var(--font-xl);
+  font-weight: 700;
+  color: #E65100;
+}
+
+.text {
+  font-size: var(--font-sm);
+  color: #BF360C;
+}

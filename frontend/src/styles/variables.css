@@ -1,0 +1,64 @@
+:root {
+  /* Colors */
+  --color-primary: #4A7BF7;
+  --color-primary-light: #6B93FF;
+  --color-primary-dark: #3560D4;
+  --color-success: #4CAF50;
+  --color-success-light: #E8F5E9;
+  --color-warning: #FF9800;
+  --color-warning-light: #FFF3E0;
+  --color-error: #F44336;
+  --color-error-light: #FFEBEE;
+
+  /* Backgrounds */
+  --bg-page: #F5F7FA;
+  --bg-card: #FFFFFF;
+  --bg-chat-coach: #F0F4FF;
+  --bg-chat-user: var(--color-primary);
+  --bg-input: #FFFFFF;
+  --bg-nav: #FFFFFF;
+
+  /* Text */
+  --text-primary: #1A1A2E;
+  --text-secondary: #6B7280;
+  --text-muted: #9CA3AF;
+  --text-white: #FFFFFF;
+  --text-coach: #1A1A2E;
+  --text-user: #FFFFFF;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+
+  /* Border radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Font sizes */
+  --font-xs: 12px;
+  --font-sm: 14px;
+  --font-md: 16px;
+  --font-lg: 18px;
+  --font-xl: 20px;
+  --font-2xl: 24px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  /* Safe areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Layout */
+  --nav-height: 56px;
+  --header-height: 52px;
+  --max-width: 480px;
+}

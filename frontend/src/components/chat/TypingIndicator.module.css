@@ -1,0 +1,45 @@
+.row {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--bg-chat-coach);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-lg);
+}
+
+.bubble {
+  background: var(--bg-chat-coach);
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-lg);
+  border-top-left-radius: var(--space-xs);
+}
+
+.dots {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--text-muted);
+  animation: typing 1.4s infinite;
+}
+
+.dot2 {
+  animation-delay: 0.2s;
+}
+
+.dot3 {
+  animation-delay: 0.4s;
+}

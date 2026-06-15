@@ -1,0 +1,651 @@
+# English Coach Agent - Wiki
+
+> 项目功能文档
+
+---
+
+## 目录
+
+- [1. 系统架构](#1-系统架构)
+- [2. 自适应闭环](#2-自适应闭环)
+- [3. Agent 详解](#3-agent-详解)
+- [4. 自适应引擎 (adaptive/)](#4-自适应引擎-adaptive)
+- [5. 场景系统](#5-场景系统)
+- [6. 记忆系统](#6-记忆系统)
+- [7. 知识图谱](#7-知识图谱)
+- [8. 等级系统](#8-等级系统)
+- [9. 配置说明](#9-配置说明)
+
+---
+
+## 1. 系统架构
+
+### 1.1 整体架构
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         app.py (入口)                            │
+└───────────────────────────────┬─────────────────────────────────┘
+                                │
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                     Orchestrator (编排器)                         │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐              │
+│  │   State     │  │   Scene     │  │  Dialogue   │              │
+│  │   Machine   │  │   Loader    │  │  History    │              │
+│  └─────────────┘  └─────────────┘  └─────────────┘              │
+└───────────────────────────────┬─────────────────────────────────┘
+                                │
+                ┌───────────────┼───────────────┐
+                ▼               ▼               ▼
+        ┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+        │   Coach     │ │  Evaluator  │ │   Memory    │
+        │   Agent     │ │   Agent     │ │   Agent     │
+        └─────────────┘ └─────────────┘ └─────────────┘
+                                │
+                                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                    AdaptiveEngine (自适应引擎)                    │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐              │
+│  │  Scheduler  │ │  Recommender│ │  Knowledge  │              │
+│  │  (SM-2+ML)  │ │  (规则引擎)  │ │  Graph      │              │
+│  └─────────────┘ └─────────────┘ └─────────────┘              │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### 1.2 数据流
+
+```
+用户输入
+    │
+    ▼
+┌─────────────┐
+│ Evaluator   │ ── 评估回答质量
+│ Agent       │ ── 生成改进建议
+└─────────────┘
+    │
+    ▼
+┌─────────────┐
+│ Memory      │ ── 记录学习事件
+│ Agent       │ ── 更新掌握度
+└─────────────┘ ── 更新错误画像
+    │
+    ▼
+┌─────────────────────────────────────────────────────────┐
+│                 AdaptiveEngine (自适应闭环)                │
+│  Observe → Evaluate → Adapt → Practice → Re-evaluate   │
+└─────────────────────────────────────────────────────────┘
+    │
+    ▼
+┌─────────────┐
+│ Coach       │ ── 生成教学回复
+│ Agent       │ ── 提供选项/引导
+└─────────────┘
+    │
+    ▼
+用户看到回复
+```
+
+---
+
+## 2. 自适应闭环
+
+### 2.1 闭环流程
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                                                         │
+│   ┌───────────┐      ┌───────────┐      ┌───────────┐  │
+│   │  Observe  │ ───▶ │  Evaluate │ ───▶ │   Adapt   │  │
+│   │ (评估结果) │      │ (mastery) │      │ (升降级)   │  │
+│   └───────────┘      └───────────┘      └───────────┘  │
+│         ▲                                      │        │
+│         │                                      ▼        │
+│   ┌───────────┐      ┌───────────┐      ┌───────────┐  │
+│   │Re-evaluate│ ◀─── │  Practice │ ◀─── │  SM-2 +   │  │
+│   │ (下一轮)  │      │ (推荐引擎)│      │  ML 调度   │  │
+│   └───────────┘      └───────────┘      └───────────┘  │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
+```
+
+### 2.2 各阶段职责
+
+| 阶段 | 职责 | 输入 | 输出 |
+|------|------|------|------|
+| **Observe** | 接收评估结果 | 用户回答 + Evaluator 输出 | EvaluationResult |
+| **Evaluate** | 更新 mastery | EvaluationResult | mastery.json 更新 |
+| **Adapt** | 升降级决策 | mastery 数据 | 新等级 + 调度更新 |
+| **Practice** | 推荐下一练习 | 知识图谱 + 错误画像 | 推荐场景/句型/词汇 |
+| **Re-evaluate** | 进入下一轮 | 推荐结果 | 下一轮用户输入 |
+
+---
+
+## 3. Agent 详解
+
+### 3.1 CoachAgent (教练)
+
+**职责**：生成教学回复，引导用户练习
+
+**输入**：
+- 用户回答
+- 当前状态（等级、场景、步骤、反馈）
+
+**输出**：
+- 教学回复（鼓励 + 引导）
+- 选项（L1 模式）
+
+**行为约束**：
+- L1：每句 ≤5 词，给出 A/B/C 选项
+- L2：每句 ≤8 词，默认自由输入
+- 永远先鼓励再建议
+- 不提分数或等级
+
+### 3.2 EvaluatorAgent (评估官)
+
+**职责**：评估用户回答质量
+
+**输入**：
+- 用户回答
+- 当前状态（等级、场景、目标）
+
+**输出**：
+- EvaluationResult（通过/错误/建议/分数）
+
+**评估维度**：
+- `pass_`：是否通过
+- `mistakes`：错误标签列表
+- `translationese`：是否有翻译腔
+- `improvement_point`：改进建议
+- `grammar_score`：语法分数
+- `vocab_score`：词汇分数
+- `fluency_score`：流利度分数
+- `current_step`：当前步骤
+- `scene_complete`：场景是否完成
+- `mastery_updates`：掌握度增量
+
+### 3.3 MemoryAgent (记忆管理)
+
+**职责**：管理学习记忆和进度
+
+**功能**：
+- 记录学习事件（JSONL）
+- 更新掌握度（JSON）
+- 更新错误画像（JSON）
+- 追踪用户画像
+
+---
+
+## 4. 自适应引擎 (adaptive/)
+
+### 4.1 模块结构
+
+```
+adaptive/
+├── policy.py           # LearningPolicy dataclass，配置化阈值+验证
+├── ef_adjuster.py      # 轻量 ML 层（线性回归），个性化 SM-2 easiness factor
+├── scheduler.py        # SM2Scheduler，SM-2 + ML 混合间隔复习调度
+├── knowledge_graph.py  # 轻量知识图谱（vocab ↔ pattern ↔ scene）
+├── recommender.py      # 规则推荐引擎（错误阈值 + 图谱关联）
+└── engine.py           # AdaptiveEngine 门面，5 步自适应闭环 + 持久化
+```
+
+### 4.2 policy.py — 学习策略
+
+**LearningPolicy dataclass**：配置化阈值 + 验证
+
+```python
+@dataclass
+class LearningPolicy:
+    # 升降级阈值
+    upgrade_threshold: float = 0.8      # 升级阈值
+    downgrade_threshold: float = 0.5    # 降级阈值
+    consecutive_success: int = 3        # 连续成功次数
+    consecutive_fail: int = 2           # 连续失败次数
+    
+    # SM-2 参数
+    sm2_initial_ef: float = 2.5         # 初始 easiness factor
+    sm2_min_ef: float = 1.3             # 最小 easiness factor
+    sm2_max_interval: int = 365         # 最大间隔天数
+    
+    # 推荐阈值
+    error_threshold: float = 0.3        # 错误阈值
+    mastery_threshold: float = 0.7      # 掌握阈值
+```
+
+### 4.3 ef_adjuster.py — ML 调节器
+
+**轻量 ML 层（线性回归）**：个性化 SM-2 easiness factor
+
+**功能**：
+- 根据用户历史表现调整 easiness factor
+- 线性回归模型，输入特征：
+  - 历史正确率
+  - 连续成功/失败次数
+  - 学习频率
+- 输出：调整后的 easiness factor
+
+**SM-2 公式**：
+```
+EF = EF + (0.1 - (5-q) * (0.08 + (5-q) * 0.02))
+```
+
+**ML 调节**：
+```
+EF_adjusted = EF * ml_factor
+```
+
+### 4.4 scheduler.py — SM-2 调度器
+
+**SM2Scheduler**：SM-2 + ML 混合间隔复习调度
+
+**功能**：
+- 基于 SM-2 算法的间隔复习
+- 集成 ML 调节器的个性化调整
+- 计算下次复习时间
+
+**调度逻辑**：
+```
+interval = previous_interval * EF_adjusted
+next_review = now + interval
+```
+
+**输出**：
+- 复习队列（按优先级排序）
+- 下次复习时间
+
+### 4.5 knowledge_graph.py — 知识图谱
+
+**轻量知识图谱**：vocab ↔ pattern ↔ scene 三元关系
+
+**节点类型**：
+- `vocab`：词汇节点
+- `pattern`：句型节点
+- `scene`：场景节点
+
+**边类型**：
+- `vocab → pattern`：词汇属于句型
+- `pattern → scene`：句型用于场景
+- `vocab → scene`：词汇用于场景
+
+**示例**：
+```
+pizza ──→ I'd like ... ──→ restaurant_l1
+juice ──→ I'd like ... ──→ restaurant_l1
+burger ──→ I'd like ... ──→ restaurant_l1
+thank ──→ Thank you. ──→ restaurant_l1
+```
+
+**用途**：
+- 推荐关联内容
+- 分析薄弱环节
+- 生成学习路径
+
+### 4.6 recommender.py — 推荐引擎
+
+**规则推荐引擎**：错误阈值 + 图谱关联
+
+**推荐策略**：
+1. **错误驱动**：优先推荐错误率高的内容
+2. **图谱关联**：推荐与当前内容相关的节点
+3. **间隔复习**：结合 SM-2 调度推荐待复习内容
+
+**推荐输出**：
+- 推荐场景
+- 推荐句型
+- 推荐词汇
+
+### 4.7 engine.py — 自适应引擎
+
+**AdaptiveEngine 门面**：5 步自适应闭环 + 持久化
+
+**方法**：
+```python
+class AdaptiveEngine:
+    def observe(eval_result: EvaluationResult)    # 步骤 1：接收评估结果
+    def evaluate(mastery_updates: dict)           # 步骤 2：更新 mastery
+    def adapt(mastery_data: dict)                 # 步骤 3：升降级 + 调度
+    def practice(knowledge_graph, error_profile)  # 步骤 4：推荐下一练习
+    def re_evaluate()                             # 步骤 5：进入下一轮
+    
+    def run_cycle(user_input, eval_result)        # 执行完整闭环
+    def save_state()                              # 持久化状态
+    def load_state()                              # 加载状态
+```
+
+---
+
+## 5. 场景系统
+
+### 5.1 场景定义结构
+
+```yaml
+scene_id: "restaurant_l1"
+name: "Fast Food Ordering"
+level: "L1"
+goal: "Order one food and one drink"
+difficulty: "basic"
+
+required_patterns:
+  - "I'd like ..."
+
+required_words:
+  - "pizza"
+  - "juice"
+  - "burger"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hello! Can I help you?"
+  - role: "user"
+    expected: "I'd like a pizza, please."
+
+progression:
+  - id: order_food
+    required_words: [pizza, burger]
+  - id: order_drink
+    required_words: [juice]
+  - id: confirm_price
+    required_patterns: [thank]
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"
+```
+
+### 5.2 进度系统
+
+```
+progression:
+  - id: order_food        # 步骤 1：点餐
+    required_words: [pizza, burger]
+  - id: order_drink       # 步骤 2：点饮料
+    required_words: [juice]
+  - id: confirm_price     # 步骤 3：确认价格
+    required_patterns: [thank]
+```
+
+**步骤推进逻辑**：
+1. 评估当前步骤是否完成
+2. 完成 → 推进到下一步骤
+3. 所有步骤完成 → 场景完成
+
+---
+
+## 6. 记忆系统
+
+### 6.1 文件结构
+
+```
+memory/
+├── profile.json          # 用户画像
+├── mastery.json          # 掌握度
+├── mistake.json          # 错误画像
+└── learning_event.jsonl  # 学习事件日志
+```
+
+### 6.2 掌握度 (mastery.json)
+
+```json
+{
+  "patterns": {
+    "I'd like": 0.7
+  },
+  "vocabulary": {
+    "pizza": 0.8,
+    "juice": 0.6
+  }
+}
+```
+
+**增量规则**：
+- 成功：+0.1
+- 失败：不增加
+
+### 6.3 错误画像 (mistake.json)
+
+```json
+{
+  "error_type_counts": {
+    "missing_article": 3,
+    "wrong_word": 2,
+    "translation_tone": 1
+  }
+}
+```
+
+### 6.4 学习事件 (learning_event.jsonl)
+
+```json
+{
+  "timestamp": "2026-06-13T16:00:00",
+  "scene": "restaurant_l1",
+  "step": "order_food",
+  "pattern": "I'd like ...",
+  "words": ["pizza"],
+  "pass_": true,
+  "mistakes": []
+}
+```
+
+---
+
+## 7. 知识图谱
+
+### 7.1 图谱结构
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Knowledge Graph                       │
+│                                                         │
+│  ┌─────────┐      ┌─────────┐      ┌─────────┐         │
+│  │  vocab  │ ───▶ │ pattern │ ───▶ │  scene  │         │
+│  └─────────┘      └─────────┘      └─────────┘         │
+│       │                │                │               │
+│       ▼                ▼                ▼               │
+│  ┌─────────┐      ┌─────────┐      ┌─────────┐         │
+│  │ pizza   │      │ I'd like│      │restaurant│         │
+│  │ juice   │      │ ...     │      │  _l1     │         │
+│  │ burger  │      │         │      │         │         │
+│  └─────────┘      └─────────┘      └─────────┘         │
+│                                                         │
+└─────────────────────────────────────────────────────────┘
+```
+
+### 7.2 节点属性
+
+**vocab 节点**：
+```python
+{
+    "id": "pizza",
+    "type": "vocab",
+    "mastery": 0.8,
+    "last_review": "2026-06-13",
+    "next_review": "2026-06-15"
+}
+```
+
+**pattern 节点**：
+```python
+{
+    "id": "I'd like ...",
+    "type": "pattern",
+    "mastery": 0.7,
+    "last_review": "2026-06-13",
+    "next_review": "2026-06-14"
+}
+```
+
+**scene 节点**：
+```python
+{
+    "id": "restaurant_l1",
+    "type": "scene",
+    "difficulty": "basic",
+    "completion_rate": 0.6
+}
+```
+
+### 7.3 图谱查询
+
+```python
+# 查询词汇关联的句型
+graph.get_patterns_for_vocab("pizza")  # → ["I'd like ..."]
+
+# 查询句型关联的场景
+graph.get_scenes_for_pattern("I'd like ...")  # → ["restaurant_l1"]
+
+# 查询薄弱环节
+graph.get_weak_nodes(threshold=0.5)  # → ["juice", "burger"]
+```
+
+---
+
+## 8. 等级系统
+
+### 8.1 等级定义
+
+| 等级 | 描述 | 句子长度 | 模式 |
+|------|------|----------|------|
+| L1 | 零基础 | ≤5 词 | 选择题 |
+| L2 | 入门 | ≤8 词 | 自由输入 |
+| L3 | 进阶 | 不限 | 自由输入 |
+| L4 | 高级 | 不限 | 自由输入 |
+
+### 8.2 升降级规则
+
+**升级条件**：
+- 连续 3 次回答通过（accuracy ≥ 0.8）
+- 当前等级 < L4
+
+**降级条件**：
+- 连续 2 次回答失败（accuracy < 0.5）
+- 当前等级 > L1
+
+### 8.3 手动调整
+
+```
+/level L2    # 切换到 L2
+/level L1    # 切换到 L1
+```
+
+---
+
+## 9. 配置说明
+
+### 9.1 API 配置
+
+编辑 `agents/coach_agent.py` 和 `agents/evaluator_agent.py`：
+
+```python
+XIAOMI_API_KEY = "your-api-key"
+XIAOMI_BASE_URL = "https://your-endpoint/v1"
+```
+
+### 9.2 模型配置
+
+```python
+OpenAIChatModel(
+    credential=OpenAICredential(api_key=XIAOMI_API_KEY, base_url=XIAOMI_BASE_URL),
+    model="mimo-v2.5-pro",
+    parameters=OpenAIChatModel.Parameters(temperature=0.3),
+)
+```
+
+### 9.3 自适应策略配置
+
+```python
+policy = LearningPolicy(
+    upgrade_threshold=0.8,
+    downgrade_threshold=0.5,
+    consecutive_success=3,
+    consecutive_fail=2,
+    sm2_initial_ef=2.5,
+    error_threshold=0.3,
+)
+```
+
+### 9.4 场景配置
+
+在 `scenes/` 目录下创建 YAML 文件。
+
+### 9.5 Prompt 配置
+
+编辑 `prompts/coach_prompt.md` 和 `prompts/evaluator_prompt.md` 自定义 Agent 行为。
+
+---
+
+## 附录
+
+### A. 错误标签
+
+| 标签 | 描述 |
+|------|------|
+| `missing_article` | 缺少冠词 |
+| `wrong_word` | 错误词汇 |
+| `chinese_input` | 输入中文 |
+| `translation_tone` | 翻译腔 |
+| `incomplete` | 不完整 |
+
+### B. 命令列表
+
+| 命令 | 描述 |
+|------|------|
+| `/scene [name]` | 切换场景 |
+| `/level [L1-L4]` | 调整等级 |
+| `/status` | 查看进度 |
+| `quit` / `exit` | 退出 |
+
+### C. 文件说明
+
+| 文件 | 描述 |
+|------|------|
+| `app.py` | 入口文件 |
+| `orchestrator.py` | 状态机编排器 |
+| `models/schema.py` | 数据类定义 |
+| `agents/coach_agent.py` | 教练 Agent |
+| `agents/evaluator_agent.py` | 评估 Agent |
+| `agents/memory_agent.py` | 记忆 Agent |
+| `adaptive/engine.py` | 自适应引擎 |
+| `adaptive/scheduler.py` | SM-2 调度器 |
+| `adaptive/knowledge_graph.py` | 知识图谱 |
+| `adaptive/recommender.py` | 推荐引擎 |
+| `adaptive/policy.py` | 学习策略 |
+| `adaptive/ef_adjuster.py` | ML 调节器 |
+| `scenes/*.yaml` | 场景定义 |
+| `prompts/*.md` | Prompt 模板 |
+
+### D. SM-2 算法
+
+**间隔计算**：
+```
+n=1: interval = 1
+n=2: interval = 6
+n>2: interval = previous_interval * EF
+```
+
+**Easiness Factor 更新**：
+```
+EF = EF + (0.1 - (5-q) * (0.08 + (5-q) * 0.02))
+EF = max(1.3, EF)
+```
+
+其中 q 是回答质量（0-5）。
+
+### E. ML 调节
+
+**特征**：
+- 历史正确率
+- 连续成功/失败次数
+- 学习频率
+
+**输出**：
+- ml_factor：调节因子
+
+**调节公式**：
+```
+EF_adjusted = EF * ml_factor
+```

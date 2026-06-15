@@ -1,0 +1,61 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: var(--space-xl);
+}
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2xl);
+  text-align: center;
+  max-width: 320px;
+  width: 100%;
+}
+
+.celebration {
+  font-size: 48px;
+  margin-bottom: var(--space-md);
+}
+
+.title {
+  font-size: var(--font-2xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-sm);
+}
+
+.subtitle {
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-xl);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.retryBtn {
+  padding: var(--space-md);
+  background: var(--color-primary);
+  color: white;
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
+  font-weight: 500;
+}
+
+.backBtn {
+  padding: var(--space-md);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
+  font-weight: 500;
+}

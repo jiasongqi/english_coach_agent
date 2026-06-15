@@ -1,0 +1,66 @@
+.inputArea {
+  padding: var(--space-sm) var(--space-lg);
+  padding-bottom: calc(var(--space-sm) + var(--safe-bottom));
+  background: var(--bg-card);
+  border-top: 1px solid #F0F0F0;
+}
+
+.inputRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
+}
+
+.textarea {
+  flex: 1;
+  resize: none;
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg-page);
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
+  line-height: 1.5;
+  min-height: 40px;
+  max-height: 120px;
+  transition: box-shadow 0.2s;
+}
+
+.textarea:focus {
+  box-shadow: 0 0 0 2px var(--color-primary-light);
+}
+
+.textarea:disabled {
+  opacity: 0.5;
+}
+
+.sendBtn {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.sendBtn:disabled {
+  background: #D1D5DB;
+  cursor: not-allowed;
+}
+
+.sendBtn:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.wordCount {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+  padding-left: var(--space-md);
+}
+
+.overLimit {
+  color: var(--color-error);
+}

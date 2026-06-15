@@ -1,0 +1,159 @@
+.page {
+  padding: var(--space-lg);
+  padding-top: calc(var(--space-lg) + var(--safe-top));
+}
+
+.header {
+  margin-bottom: var(--space-xl);
+}
+
+.title {
+  font-size: var(--font-2xl);
+  font-weight: 700;
+  margin: 0;
+}
+
+.overview {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.rings {
+  display: flex;
+  gap: var(--space-2xl);
+}
+
+.timeInfo {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+.tabs {
+  display: flex;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: var(--space-xs);
+  margin-bottom: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.tab {
+  flex: 1;
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  transition: all 0.2s;
+}
+
+.activeTab {
+  background: var(--color-primary);
+  color: white;
+  font-weight: 500;
+}
+
+.tabContent {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.patternList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.patternItem {
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid #F3F4F6;
+}
+
+.patternItem:last-child {
+  border-bottom: none;
+}
+
+.patternHeader {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-xs);
+}
+
+.patternText {
+  font-size: var(--font-md);
+  font-weight: 500;
+}
+
+.patternPercent {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.patternBar {
+  height: 6px;
+  background: #E5E7EB;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.patternFill {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-full);
+  transition: width 0.5s;
+}
+
+.errorChart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.errorItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.errorLabel {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+
+.errorBarContainer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.errorBar {
+  flex: 1;
+  height: 8px;
+  background: #E5E7EB;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.errorFill {
+  height: 100%;
+  background: var(--color-error);
+  border-radius: var(--radius-full);
+  opacity: 0.7;
+  transition: width 0.5s;
+}
+
+.errorCount {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  width: 36px;
+  text-align: right;
+}

@@ -1,0 +1,19 @@
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  margin: 0 var(--space-lg);
+  background: var(--color-warning-light);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+  color: #7C5E00;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.text {
+  line-height: 1.4;
+}

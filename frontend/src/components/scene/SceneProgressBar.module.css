@@ -1,0 +1,83 @@
+.bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--space-sm) var(--space-lg);
+  gap: 0;
+}
+
+.stepGroup {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  position: relative;
+}
+
+.stepGroup:first-child {
+  flex: 0;
+}
+
+.stepGroup:last-child {
+  flex: 0;
+}
+
+.line {
+  flex: 1;
+  height: 2px;
+  background: #E5E7EB;
+  margin: 0 var(--space-xs);
+  position: relative;
+  top: -10px;
+}
+
+.lineCompleted {
+  background: var(--color-success);
+}
+
+.circle {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.completed {
+  background: var(--color-success);
+  color: white;
+}
+
+.current {
+  background: var(--color-primary);
+  color: white;
+  animation: pulseRing 2s infinite;
+}
+
+.pending {
+  background: #E5E7EB;
+  color: var(--text-muted);
+}
+
+.stepNum {
+  font-size: var(--font-xs);
+}
+
+.label {
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.labelCurrent {
+  color: var(--color-primary);
+  font-weight: 600;
+}

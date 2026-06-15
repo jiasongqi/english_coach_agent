@@ -1,0 +1,103 @@
+import type { SceneSummary, SceneDefinition } from '@/types';
+
+export const mockScenes: SceneSummary[] = [
+  {
+    sceneId: 'fast_food_order',
+    name: 'Fast Food Ordering',
+    level: 'L1',
+    goal: 'Order one food and one drink, and confirm the price',
+    icon: '🍔',
+    progress: 0,
+  },
+  {
+    sceneId: 'self_introduction',
+    name: 'Self Introduction',
+    level: 'L1',
+    goal: 'Introduce yourself: name, job, hobby',
+    icon: '👋',
+    progress: 0,
+  },
+  {
+    sceneId: 'supermarket_shopping',
+    name: 'Supermarket Shopping',
+    level: 'L1',
+    goal: 'Ask for items and check prices at a supermarket',
+    icon: '🛒',
+    progress: 0,
+  },
+];
+
+export const mockSceneDetails: Record<string, SceneDefinition> = {
+  fast_food_order: {
+    sceneId: 'fast_food_order',
+    name: 'Fast Food Ordering',
+    level: 'L1',
+    goal: 'Order one food and one drink, and confirm the price',
+    difficulty: 'basic',
+    requiredPatterns: ["I'd like ..."],
+    requiredWords: ['pizza', 'juice', 'burger'],
+    dialogueScript: [
+      { role: 'coach', text: "Hello! Welcome to Tina's! Can I help you?" },
+      { role: 'user', expected: "I'd like a pizza, please." },
+      { role: 'coach', text: "Sure! Anything to drink?" },
+      { role: 'user', expected: "I'd like a juice." },
+      { role: 'coach', text: "That's 10 dollars, please." },
+      { role: 'user', expected: "Thank you." },
+    ],
+    successCondition: { patternsMatched: 1, wordsMatched: 2, maxRounds: 6 },
+    progression: [
+      { id: 'order_food', requiredWords: ['pizza', 'burger'], requiredPatterns: ["I'd like"] },
+      { id: 'order_drink', requiredWords: ['juice'], requiredPatterns: ["I'd like"] },
+      { id: 'confirm_price', requiredWords: [], requiredPatterns: ['thank'] },
+    ],
+    mode: 'choice',
+  },
+  self_introduction: {
+    sceneId: 'self_introduction',
+    name: 'Self Introduction',
+    level: 'L1',
+    goal: 'Introduce yourself: name, job, hobby',
+    difficulty: 'basic',
+    requiredPatterns: ['My name is ...', 'I am a ...'],
+    requiredWords: ['name', 'teacher', 'reading'],
+    dialogueScript: [
+      { role: 'coach', text: "Hi there! I'm Tina. What's your name?" },
+      { role: 'user', expected: "My name is Li Wei." },
+      { role: 'coach', text: "Nice to meet you! What do you do?" },
+      { role: 'user', expected: "I am a teacher." },
+      { role: 'coach', text: "That's great! What do you like to do?" },
+      { role: 'user', expected: "I like reading." },
+    ],
+    successCondition: { patternsMatched: 2, wordsMatched: 2, maxRounds: 6 },
+    progression: [
+      { id: 'say_name', requiredWords: ['name'], requiredPatterns: ['My name is'] },
+      { id: 'say_job', requiredWords: ['teacher'], requiredPatterns: ['I am a'] },
+      { id: 'say_hobby', requiredWords: ['reading'], requiredPatterns: [] },
+    ],
+    mode: 'choice',
+  },
+  supermarket_shopping: {
+    sceneId: 'supermarket_shopping',
+    name: 'Supermarket Shopping',
+    level: 'L1',
+    goal: 'Ask for items and check prices at a supermarket',
+    difficulty: 'basic',
+    requiredPatterns: ['Where is ...', 'How much ...'],
+    requiredWords: ['apple', 'milk', 'price'],
+    dialogueScript: [
+      { role: 'coach', text: "Welcome to our store! Can I help you find something?" },
+      { role: 'user', expected: "Where is the apple?" },
+      { role: 'coach', text: "The apples are over there. Anything else?" },
+      { role: 'user', expected: "Where is the milk?" },
+      { role: 'coach', text: "Right next to the apples. That will be 5 dollars." },
+      { role: 'user', expected: "How much is the price?" },
+    ],
+    successCondition: { patternsMatched: 2, wordsMatched: 2, maxRounds: 6 },
+    progression: [
+      { id: 'find_apple', requiredWords: ['apple'], requiredPatterns: ['Where is'] },
+      { id: 'find_milk', requiredWords: ['milk'], requiredPatterns: ['Where is'] },
+      { id: 'check_price', requiredWords: ['price'], requiredPatterns: ['How much'] },
+    ],
+    mode: 'choice',
+  },
+};
