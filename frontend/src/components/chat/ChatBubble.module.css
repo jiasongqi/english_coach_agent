@@ -2,6 +2,7 @@
   display: flex;
   gap: var(--space-sm);
   max-width: 100%;
+  animation: slideUp 0.3s ease-out;
 }
 
 .coachRow {
@@ -20,46 +21,58 @@
   flex-shrink: 0;
   width: 36px;
   height: 36px;
-  border-radius: var(--radius-full);
-  background: var(--bg-chat-coach);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--coral));
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--font-lg);
+  font-size: 20px;
+  box-shadow: 0 2px 8px rgba(108, 92, 231, 0.2);
 }
 
 .bubble {
   max-width: 80%;
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius-lg);
+  padding: 11px 15px;
+  border-radius: 18px;
   position: relative;
   word-break: break-word;
-  line-height: 1.6;
+  line-height: 1.55;
+  font-size: var(--font-md);
 }
 
 .coachBubble {
-  background: var(--bg-chat-coach);
-  color: var(--text-coach);
-  border-top-left-radius: var(--space-xs);
+  background: var(--bg2);
+  color: var(--text);
+  border-bottom-left-radius: 6px;
+  border: 1px solid var(--border);
 }
 
 .userBubble {
-  background: var(--bg-chat-user);
-  color: var(--text-user);
-  border-top-right-radius: var(--space-xs);
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
+  color: var(--text-white);
+  border-bottom-right-radius: 6px;
 }
 
 .systemBubble {
-  background: var(--color-warning-light);
-  color: var(--text-secondary);
-  font-size: var(--font-sm);
+  background: transparent;
+  color: var(--t3);
+  font-size: var(--font-xs);
   max-width: 90%;
   text-align: center;
+  padding: 6px 12px;
 }
 
 .text {
   margin: 0;
   white-space: pre-wrap;
+}
+
+.text :global(.tw) {
+  border-bottom: 2px dotted var(--gold);
+  cursor: pointer;
+  color: var(--gold);
+  padding: 0 1px;
+  transition: all 0.15s;
 }
 
 .actions {
@@ -74,7 +87,7 @@
   right: -6px;
   width: 20px;
   height: 20px;
-  border-radius: var(--radius-full);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -83,11 +96,61 @@
 }
 
 .passBadge {
-  background: var(--color-success);
+  background: var(--green);
   color: white;
 }
 
 .failBadge {
-  background: var(--color-error);
+  background: var(--coral);
   color: white;
+}
+
+/* ===== Feynman hint ===== */
+.feynmanHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(108, 92, 231, 0.08);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--accent);
+  max-width: 85%;
+  align-self: flex-start;
+  animation: slideUp 0.3s ease-out;
+}
+
+.feynmanIcon {
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.feynmanText {
+  font-size: var(--font-sm);
+  color: var(--accent2);
+  line-height: 1.4;
+}
+
+/* ===== Quick Action Chips ===== */
+.quickRow {
+  display: flex;
+  gap: 6px;
+  padding: 6px 0;
+  flex-wrap: wrap;
+}
+
+.quickChip {
+  padding: 7px 13px;
+  border-radius: 18px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  color: var(--t2);
+  font-size: var(--font-xs);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+
+.quickChip:active {
+  border-color: var(--accent);
+  color: var(--text);
 }

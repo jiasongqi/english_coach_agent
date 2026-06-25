@@ -1,0 +1,173 @@
+/* ===== v5 Score Card ===== */
+@keyframes overlayFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.5); opacity: 0; }
+  70% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.card {
+  background: var(--bg2);
+  border-radius: var(--radius-xl);
+  padding: 28px 24px 20px;
+  width: 90%;
+  max-width: 340px;
+  text-align: center;
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  animation: popIn 0.5s ease-out;
+}
+
+.scoreCircle {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 12px;
+}
+
+.scoreNumber {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.scoreStars {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+}
+
+.encouragementCn {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.encouragementEn {
+  font-size: 12px;
+  color: var(--t3);
+  margin-bottom: 16px;
+}
+
+.divider {
+  width: 100%;
+  height: 1px;
+  background: var(--border-light);
+  margin: 0 0 14px;
+}
+
+.detailRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.detailBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detailLabel {
+  width: 36px;
+  font-size: 11px;
+  color: var(--t3);
+  text-align: right;
+}
+
+.detailTrack {
+  flex: 1;
+  height: 5px;
+  background: var(--bg3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.detailFill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s ease-out;
+}
+
+.detailValue {
+  width: 32px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--t2);
+}
+
+.xpRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 10px;
+  background: rgba(255, 217, 61, 0.1);
+  border-radius: var(--radius-md);
+  animation: slideUp 0.5s 0.3s both;
+}
+
+.xpIcon {
+  font-size: 18px;
+}
+
+.xpText {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.continueBtn {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
+  color: white;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(108, 92, 231, 0.3);
+  transition: transform 0.15s;
+}
+
+.continueBtn:hover {
+  background: linear-gradient(135deg, #7B6DF7, #9B6CF6);
+}
+
+.continueBtn:active {
+  transform: scale(0.97);
+}
+
+/* Score color variants */
+.scoreS60 .scoreNumber { color: var(--gold); }
+.scoreS60 .encouragementCn { color: var(--gold2); }
+.scoreS70 .scoreNumber { color: var(--sky); }
+.scoreS70 .encouragementCn { color: var(--sky); }
+.scoreS80 .scoreNumber { color: var(--accent2); }
+.scoreS80 .encouragementCn { color: var(--accent2); }
+.scoreS90 .scoreNumber { color: var(--green); }
+.scoreS90 .encouragementCn { color: var(--green2); }

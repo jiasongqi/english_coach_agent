@@ -1,16 +1,32 @@
 .card {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg);
+  background: var(--bg2);
+  border-radius: var(--radius-xl);
+  padding: 14px 12px;
+  border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  box-shadow: var(--shadow-sm);
-  transition: transform 0.2s, box-shadow 0.2s;
+  gap: var(--space-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
 }
 
 .card:active {
-  transform: scale(0.98);
+  background: var(--bg3);
+  border-color: var(--accent);
+}
+
+.thumb {
+  width: 100%;
+  height: 60px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  position: relative;
+  overflow: hidden;
 }
 
 .iconSection {
@@ -20,16 +36,16 @@
 }
 
 .icon {
-  font-size: 36px;
+  font-size: 24px;
 }
 
 .level {
   font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--color-primary);
-  background: #EBF0FF;
   padding: 2px 8px;
-  border-radius: var(--radius-full);
+  border-radius: 12px;
+  background: rgba(108, 92, 231, 0.15);
+  color: var(--accent2);
 }
 
 .info {
@@ -37,58 +53,65 @@
 }
 
 .name {
-  font-size: var(--font-lg);
+  font-size: var(--font-sm);
   font-weight: 600;
-  margin: 0 0 var(--space-xs);
-  color: var(--text-primary);
+  color: var(--text);
+  margin: 0 0 2px;
+  line-height: 1.3;
+}
+
+.pain {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--coral);
 }
 
 .goal {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  color: var(--t3);
   margin: 0;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 .progressSection {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  margin-top: var(--space-sm);
+  margin-top: var(--space-xs);
 }
 
 .progressBar {
   flex: 1;
-  height: 4px;
-  background: #E5E7EB;
+  height: 3px;
+  background: var(--bg3);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .progressFill {
   height: 100%;
-  background: var(--color-primary);
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
   border-radius: var(--radius-full);
   transition: width 0.3s;
 }
 
 .progressText {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
+  font-size: 10px;
+  color: var(--t3);
   flex-shrink: 0;
 }
 
 .startBtn {
   width: 100%;
-  padding: var(--space-sm) 0;
-  background: var(--color-primary);
+  padding: var(--space-xs) 0;
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
   color: white;
   border-radius: var(--radius-md);
-  font-size: var(--font-md);
-  font-weight: 500;
-  transition: background 0.2s;
+  font-size: var(--font-sm);
+  font-weight: 600;
+  transition: transform 0.15s;
 }
 
 .startBtn:active {
-  background: var(--color-primary-dark);
+  transform: scale(0.96);
 }

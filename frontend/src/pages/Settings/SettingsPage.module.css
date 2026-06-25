@@ -1,6 +1,8 @@
 .page {
+  width: 100%;
+  max-width: 100%;
   padding: var(--space-lg);
-  padding-top: calc(var(--space-lg) + var(--safe-top));
+  padding-top: calc(var(--space-xl) + var(--safe-top));
 }
 
 .header {
@@ -8,8 +10,9 @@
 }
 
 .title {
-  font-size: var(--font-2xl);
+  font-size: var(--font-3xl);
   font-weight: 700;
+  color: var(--text);
   margin: 0;
 }
 
@@ -18,16 +21,18 @@
 }
 
 .sectionTitle {
-  font-size: var(--font-md);
+  font-size: var(--font-sm);
   font-weight: 600;
   margin: 0 0 var(--space-sm);
-  color: var(--text-secondary);
+  color: var(--t3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .card {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  background: var(--bg2);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
   overflow: hidden;
 }
 
@@ -36,7 +41,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-md) var(--space-lg);
-  border-bottom: 1px solid #F3F4F6;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .row:last-child {
@@ -45,12 +50,12 @@
 
 .label {
   font-size: var(--font-md);
-  color: var(--text-primary);
+  color: var(--text);
 }
 
 .value {
   font-size: var(--font-md);
-  color: var(--text-secondary);
+  color: var(--t2);
 }
 
 .toggle {
@@ -69,7 +74,7 @@
 .toggleSlider {
   position: absolute;
   inset: 0;
-  background: #D1D5DB;
+  background: var(--bg3);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: background 0.2s;
@@ -82,17 +87,18 @@
   height: 18px;
   left: 3px;
   bottom: 3px;
-  background: white;
-  border-radius: var(--radius-full);
+  background: var(--t2);
+  border-radius: 50%;
   transition: transform 0.2s;
 }
 
 .toggle input:checked + .toggleSlider {
-  background: var(--color-primary);
+  background: var(--accent);
 }
 
 .toggle input:checked + .toggleSlider::before {
   transform: translateX(20px);
+  background: white;
 }
 
 .sliderContainer {
@@ -103,7 +109,7 @@
 
 .slider {
   width: 120px;
-  accent-color: var(--color-primary);
+  accent-color: var(--accent);
 }
 
 .slider:disabled {
@@ -112,7 +118,7 @@
 
 .sliderValue {
   font-size: var(--font-sm);
-  color: var(--text-muted);
+  color: var(--t3);
   width: 36px;
 }
 
@@ -124,17 +130,18 @@
 .aboutTitle {
   font-size: var(--font-lg);
   font-weight: 600;
+  color: var(--text);
   margin: 0 0 var(--space-xs);
 }
 
 .aboutVersion {
   font-size: var(--font-sm);
-  color: var(--text-muted);
+  color: var(--t3);
   margin: 0 0 var(--space-sm);
 }
 
 .aboutDesc {
   font-size: var(--font-sm);
-  color: var(--text-secondary);
+  color: var(--t2);
   margin: 0;
 }

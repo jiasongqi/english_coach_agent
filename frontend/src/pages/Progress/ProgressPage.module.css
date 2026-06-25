@@ -1,24 +1,31 @@
 .page {
+  width: 100%;
+  max-width: 100%;
   padding: var(--space-lg);
-  padding-top: calc(var(--space-lg) + var(--safe-top));
+  padding-top: calc(var(--space-xl) + var(--safe-top));
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .header {
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--space-lg);
 }
 
 .title {
-  font-size: var(--font-2xl);
+  font-size: var(--font-3xl);
   font-weight: 700;
+  color: var(--text);
   margin: 0;
 }
 
+/* ===== Overview Card ===== */
 .overview {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg);
-  box-shadow: var(--shadow-sm);
-  margin-bottom: var(--space-xl);
+  background: var(--bg2);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl) var(--space-lg);
+  border: 1px solid var(--border);
+  margin-bottom: var(--space-lg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -27,90 +34,93 @@
 
 .rings {
   display: flex;
-  gap: var(--space-2xl);
+  gap: var(--space-xl);
+  justify-content: center;
 }
 
 .timeInfo {
   font-size: var(--font-sm);
-  color: var(--text-secondary);
+  color: var(--t3);
 }
 
+/* ===== Tabs ===== */
 .tabs {
   display: flex;
-  background: var(--bg-card);
+  background: var(--bg2);
   border-radius: var(--radius-md);
   padding: var(--space-xs);
   margin-bottom: var(--space-lg);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
 }
 
 .tab {
   flex: 1;
-  padding: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   font-size: var(--font-sm);
-  color: var(--text-secondary);
+  color: var(--t2);
   transition: all 0.2s;
 }
 
 .activeTab {
-  background: var(--color-primary);
+  background: var(--accent);
   color: white;
-  font-weight: 500;
+  font-weight: 600;
 }
 
+/* ===== Tab Content ===== */
 .tabContent {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
+  background: var(--bg2);
+  border-radius: var(--radius-xl);
   padding: var(--space-lg);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  margin-bottom: var(--space-xl);
 }
 
 .patternList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-lg);
 }
 
 .patternItem {
-  padding-bottom: var(--space-sm);
-  border-bottom: 1px solid #F3F4F6;
-}
-
-.patternItem:last-child {
-  border-bottom: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
 }
 
 .patternHeader {
   display: flex;
   justify-content: space-between;
-  margin-bottom: var(--space-xs);
 }
 
 .patternText {
   font-size: var(--font-md);
   font-weight: 500;
+  color: var(--text);
 }
 
 .patternPercent {
   font-size: var(--font-sm);
-  color: var(--text-muted);
+  color: var(--accent2);
+  font-weight: 600;
 }
 
 .patternBar {
   height: 6px;
-  background: #E5E7EB;
+  background: var(--bg3);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .patternFill {
   height: 100%;
-  background: var(--color-primary);
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
   border-radius: var(--radius-full);
-  transition: width 0.5s;
+  transition: width 0.5s ease;
 }
 
+/* ===== Error Chart ===== */
 .errorChart {
   display: flex;
   flex-direction: column;
@@ -125,7 +135,7 @@
 
 .errorLabel {
   font-size: var(--font-sm);
-  color: var(--text-secondary);
+  color: var(--t2);
 }
 
 .errorBarContainer {
@@ -137,23 +147,149 @@
 .errorBar {
   flex: 1;
   height: 8px;
-  background: #E5E7EB;
+  background: var(--bg3);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
 
 .errorFill {
   height: 100%;
-  background: var(--color-error);
+  background: linear-gradient(90deg, var(--coral), #FF8E8E);
   border-radius: var(--radius-full);
-  opacity: 0.7;
-  transition: width 0.5s;
+  opacity: 0.8;
+  transition: width 0.5s ease;
 }
 
 .errorCount {
   font-size: var(--font-xs);
-  color: var(--text-muted);
+  color: var(--t3);
   flex-shrink: 0;
   width: 36px;
   text-align: right;
+}
+
+/* ===== XP Summary (bottom card) ===== */
+.xpCard {
+  background: linear-gradient(135deg, rgba(108, 92, 231, 0.12), rgba(255, 107, 107, 0.07));
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  border: 1px solid rgba(108, 92, 231, 0.15);
+  margin-bottom: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.xpHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.xpLevel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.xpLevelNum {
+  font-size: var(--font-2xl);
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--accent2), var(--gold2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.xpLabel {
+  font-size: var(--font-xs);
+  color: var(--t3);
+}
+
+.xpTotal {
+  font-size: var(--font-sm);
+  color: var(--t2);
+}
+
+.xpBar {
+  height: 8px;
+  background: var(--bg3);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.xpFill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: var(--radius-full);
+  transition: width 0.5s ease;
+}
+
+.xpMeta {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-xs);
+}
+
+.xpNext {
+  color: var(--t3);
+}
+
+.xpToday {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* ===== Suggested Actions ===== */
+.suggestCard {
+  background: var(--bg2);
+  border-radius: var(--radius-xl);
+  padding: var(--space-lg);
+  border: 1px solid var(--border);
+  margin-bottom: var(--space-lg);
+}
+
+.suggestTitle {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--t2);
+  margin-bottom: var(--space-md);
+}
+
+.suggestList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.suggestItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--bg3);
+  border-radius: var(--radius-md);
+  transition: background 0.15s;
+  cursor: pointer;
+}
+
+.suggestItem:active {
+  background: var(--bg4);
+}
+
+.suggestEmoji {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.suggestText {
+  flex: 1;
+  font-size: var(--font-sm);
+  color: var(--text);
+}
+
+.suggestArrow {
+  font-size: var(--font-sm);
+  color: var(--t3);
+  flex-shrink: 0;
 }

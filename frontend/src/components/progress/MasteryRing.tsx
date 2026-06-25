@@ -6,7 +6,7 @@ interface MasteryRingProps {
   size?: number;
 }
 
-export function MasteryRing({ value, label, size = 80 }: MasteryRingProps) {
+export function MasteryRing({ value, label, size = 100 }: MasteryRingProps) {
   const percentage = Math.round(value * 100);
   const strokeWidth = 6;
   const radius = (size - strokeWidth) / 2;
@@ -21,7 +21,7 @@ export function MasteryRing({ value, label, size = 80 }: MasteryRingProps) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#E5E7EB"
+          stroke="var(--bg3)"
           strokeWidth={strokeWidth}
         />
         <circle

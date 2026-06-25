@@ -2,12 +2,13 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
+  padding: 10px 14px;
   margin: 0 var(--space-lg);
-  background: var(--color-warning-light);
-  border-radius: var(--radius-sm);
+  background: rgba(108, 92, 231, 0.08);
+  border-radius: var(--radius-md);
   font-size: var(--font-sm);
-  color: #7C5E00;
+  color: var(--accent2);
+  border-left: 3px solid var(--accent);
 }
 
 .icon {

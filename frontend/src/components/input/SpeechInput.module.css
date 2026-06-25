@@ -1,8 +1,8 @@
 .container {
   padding: var(--space-sm) var(--space-lg);
   padding-bottom: calc(var(--space-sm) + var(--safe-bottom));
-  background: var(--bg-card);
-  border-top: 1px solid #F0F0F0;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
 }
 
 .transcriptArea {
@@ -10,7 +10,7 @@
   max-height: 100px;
   overflow-y: auto;
   padding: var(--space-sm) var(--space-md);
-  background: var(--bg-page);
+  background: var(--bg3);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-sm);
 }
@@ -19,7 +19,7 @@
   margin: 0;
   font-size: var(--font-md);
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--text);
   word-break: break-word;
   white-space: pre-wrap;
 }
@@ -28,7 +28,7 @@
   margin: 0;
   font-size: var(--font-md);
   line-height: 1.5;
-  color: var(--text-muted);
+  color: var(--t3);
   font-style: italic;
   word-break: break-word;
 }
@@ -36,7 +36,7 @@
 .placeholder {
   margin: 0;
   font-size: var(--font-sm);
-  color: var(--text-muted);
+  color: var(--t3);
   text-align: center;
   line-height: 2;
 }
@@ -44,13 +44,12 @@
 .listeningHint {
   margin: 0;
   font-size: var(--font-sm);
-  color: var(--color-primary);
+  color: var(--accent2);
   text-align: center;
   line-height: 2;
   animation: pulse 1.5s ease-in-out infinite;
 }
 
-/* Status bar */
 .statusBar {
   display: flex;
   align-items: center;
@@ -62,24 +61,23 @@
 .pulseDot {
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--color-error);
+  border-radius: 50%;
+  background: var(--coral);
   animation: pulseRing 1.5s ease-in-out infinite;
 }
 
 .errorDot {
   width: 8px;
   height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--color-warning);
+  border-radius: 50%;
+  background: var(--coral);
 }
 
 .statusText {
   font-size: var(--font-xs);
-  color: var(--text-secondary);
+  color: var(--t2);
 }
 
-/* Controls row */
 .controls {
   display: flex;
   align-items: center;
@@ -90,14 +88,14 @@
 .micBtn {
   width: 56px;
   height: 56px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
+  border-radius: 50%;
+  background: var(--accent);
   color: white;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s;
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 4px 20px rgba(108, 92, 231, 0.3);
 }
 
 .micBtn:active:not(:disabled) {
@@ -105,21 +103,21 @@
 }
 
 .micBtn:disabled {
-  background: #D1D5DB;
+  background: var(--bg3);
   box-shadow: none;
   cursor: not-allowed;
 }
 
 .micActive {
-  background: var(--color-error);
+  background: var(--coral);
   animation: pulseRing 1.5s ease-in-out infinite;
 }
 
 .sendBtn {
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-full);
-  background: var(--color-primary);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
   color: white;
   display: flex;
   align-items: center;
@@ -128,7 +126,8 @@
 }
 
 .sendBtn:disabled {
-  background: #D1D5DB;
+  background: var(--bg3);
+  color: var(--t3);
   cursor: not-allowed;
 }
 
@@ -139,9 +138,10 @@
 .clearBtn {
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-full);
-  background: #F3F4F6;
-  color: var(--text-secondary);
+  border-radius: 50%;
+  background: var(--bg2);
+  color: var(--t2);
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -149,15 +149,14 @@
 }
 
 .clearBtn:active:not(:disabled) {
-  background: #E5E7EB;
+  background: var(--bg3);
   transform: scale(0.9);
 }
 
-/* Not supported state */
 .notSupported {
   text-align: center;
   padding: var(--space-lg);
-  color: var(--text-secondary);
+  color: var(--t2);
   font-size: var(--font-sm);
 }
 
@@ -169,6 +168,12 @@
 
 .notSupportedHint {
   font-size: var(--font-xs);
-  color: var(--text-muted);
+  color: var(--t3);
   margin-top: var(--space-xs);
+}
+
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4); }
+  70% { box-shadow: 0 0 0 14px rgba(255, 107, 107, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
 }

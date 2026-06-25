@@ -1,29 +1,51 @@
 :root {
-  /* Colors */
-  --color-primary: #4A7BF7;
-  --color-primary-light: #6B93FF;
-  --color-primary-dark: #3560D4;
-  --color-success: #4CAF50;
-  --color-success-light: #E8F5E9;
-  --color-warning: #FF9800;
-  --color-warning-light: #FFF3E0;
-  --color-error: #F44336;
-  --color-error-light: #FFEBEE;
+  /* ===== v5 Dark Theme Colors ===== */
+  --bg: #0D0D1A;
+  --bg2: #15152B;
+  --bg3: #1C1C3A;
+  --bg4: #242450;
+
+  --border: rgba(255, 255, 255, 0.07);
+  --border-light: rgba(255, 255, 255, 0.05);
+
+  --text: #FFFFFF;
+  --t2: #8A8AAA;
+  --t3: #505070;
+
+  --accent: #6C5CE7;
+  --accent2: #A78BFA;
+  --gold: #FFD93D;
+  --gold2: #FFE066;
+  --coral: #FF6B6B;
+  --green: #00D2A0;
+  --green2: #00F5B4;
+  --sky: #48DBFB;
+
+  /* Legacy aliases for backward compatibility */
+  --color-primary: var(--accent);
+  --color-primary-light: var(--accent2);
+  --color-primary-dark: #5B4BD5;
+  --color-success: var(--green);
+  --color-success-light: rgba(0, 210, 160, 0.12);
+  --color-warning: var(--gold);
+  --color-warning-light: rgba(255, 217, 61, 0.1);
+  --color-error: var(--coral);
+  --color-error-light: rgba(255, 107, 107, 0.1);
 
   /* Backgrounds */
-  --bg-page: #F5F7FA;
-  --bg-card: #FFFFFF;
-  --bg-chat-coach: #F0F4FF;
-  --bg-chat-user: var(--color-primary);
-  --bg-input: #FFFFFF;
-  --bg-nav: #FFFFFF;
+  --bg-page: #0A0A14;
+  --bg-card: var(--bg2);
+  --bg-chat-coach: var(--bg2);
+  --bg-chat-user: linear-gradient(135deg, var(--accent), #8B5CF6);
+  --bg-input: var(--bg3);
+  --bg-nav: var(--bg);
 
   /* Text */
-  --text-primary: #1A1A2E;
-  --text-secondary: #6B7280;
-  --text-muted: #9CA3AF;
-  --text-white: #FFFFFF;
-  --text-coach: #1A1A2E;
+  --text-primary: var(--text);
+  --text-secondary: var(--t2);
+  --text-muted: var(--t3);
+  --text-white: var(--text);
+  --text-coach: var(--text);
   --text-user: #FFFFFF;
 
   /* Spacing */
@@ -38,20 +60,24 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-xl: 20px;
   --radius-full: 999px;
 
   /* Font sizes */
-  --font-xs: 12px;
-  --font-sm: 14px;
-  --font-md: 16px;
-  --font-lg: 18px;
-  --font-xl: 20px;
-  --font-2xl: 24px;
+  --font-xs: 11px;
+  --font-sm: 13px;
+  --font-md: 14px;
+  --font-lg: 16px;
+  --font-xl: 18px;
+  --font-2xl: 22px;
+  --font-3xl: 28px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 30px rgba(108, 92, 231, 0.25);
+  --shadow-gold: 0 0 20px rgba(255, 217, 61, 0.2);
 
   /* Safe areas */
   --safe-top: env(safe-area-inset-top, 0px);

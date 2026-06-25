@@ -24,20 +24,20 @@
 .line {
   flex: 1;
   height: 2px;
-  background: #E5E7EB;
+  background: var(--bg3);
   margin: 0 var(--space-xs);
   position: relative;
   top: -10px;
 }
 
 .lineCompleted {
-  background: var(--color-success);
+  background: var(--green);
 }
 
 .circle {
   width: 28px;
   height: 28px;
-  border-radius: var(--radius-full);
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -48,19 +48,19 @@
 }
 
 .completed {
-  background: var(--color-success);
+  background: var(--green);
   color: white;
 }
 
 .current {
-  background: var(--color-primary);
+  background: var(--accent);
   color: white;
   animation: pulseRing 2s infinite;
 }
 
 .pending {
-  background: #E5E7EB;
-  color: var(--text-muted);
+  background: var(--bg3);
+  color: var(--t3);
 }
 
 .stepNum {
@@ -73,11 +73,17 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 10px;
-  color: var(--text-muted);
+  color: var(--t3);
   white-space: nowrap;
 }
 
 .labelCurrent {
-  color: var(--color-primary);
+  color: var(--accent2);
   font-weight: 600;
+}
+
+@keyframes pulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0.4); }
+  70% { box-shadow: 0 0 0 10px rgba(108, 92, 231, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0); }
 }

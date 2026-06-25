@@ -6,7 +6,7 @@
 
 .item {
   padding: var(--space-sm) 0;
-  border-bottom: 1px solid #F3F4F6;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .item:last-child {
@@ -23,12 +23,29 @@
 .word {
   font-size: var(--font-md);
   font-weight: 500;
+  color: var(--text);
 }
 
 .statusTag {
-  font-size: var(--font-xs);
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.statusMastered {
+  background: rgba(0, 210, 160, 0.15);
+  color: var(--green);
+}
+
+.statusLearning {
+  background: rgba(108, 92, 231, 0.15);
+  color: var(--accent2);
+}
+
+.statusWeak {
+  background: rgba(255, 107, 107, 0.15);
+  color: var(--coral);
 }
 
 .barContainer {
@@ -40,7 +57,7 @@
 .bar {
   flex: 1;
   height: 4px;
-  background: #E5E7EB;
+  background: var(--bg3);
   border-radius: var(--radius-full);
   overflow: hidden;
 }
@@ -48,18 +65,19 @@
 .barFill {
   height: 100%;
   border-radius: var(--radius-full);
-  transition: width 0.5s;
+  transition: width 0.5s ease;
 }
 
 .percent {
   font-size: var(--font-xs);
-  color: var(--text-muted);
+  color: var(--t3);
   width: 36px;
   text-align: right;
 }
 
 .empty {
   text-align: center;
-  color: var(--text-muted);
+  color: var(--t3);
   padding: var(--space-xl);
+  font-size: var(--font-sm);
 }

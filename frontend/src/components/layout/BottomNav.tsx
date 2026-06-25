@@ -3,6 +3,8 @@ import styles from './BottomNav.module.css';
 
 const navItems = [
   { to: '/', label: '首页', icon: '🏠' },
+  { to: '/achievements', label: '成就', icon: '🏆' },
+  { to: '/mistakes', label: '错题本', icon: '📖' },
   { to: '/progress', label: '进度', icon: '📊' },
   { to: '/settings', label: '设置', icon: '⚙️' },
 ];

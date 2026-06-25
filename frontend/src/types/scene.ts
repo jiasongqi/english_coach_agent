@@ -31,6 +31,27 @@ export interface SceneDefinition {
   successCondition: SuccessCondition;
   progression: SceneStep[];
   mode: InputMode;
+  // Visual theme
+  theme?: SceneTheme;
+  immersion?: SceneImmersion;
+}
+
+export interface SceneTheme {
+  backgroundGradient: string;
+  accentColor: string;
+  textColor: string;
+  particleColor?: string;
+}
+
+export interface SceneImmersion {
+  sceneDescriptionZh: string;
+  sceneDescriptionEn: string;
+  backgroundImage?: string;
+  ambientSound?: string;
+  painPoints: string[];
+  difficultyLevel: number;
+  estimatedMinutes: number;
+  emoji?: string;
 }
 
 export interface SceneSummary {
@@ -40,4 +61,6 @@ export interface SceneSummary {
   goal: string;
   icon: string;
   progress: number; // 0-100
+  theme?: SceneTheme;
+  immersionEmoji?: string;
 }

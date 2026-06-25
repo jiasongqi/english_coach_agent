@@ -1,23 +1,41 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  background: linear-gradient(135deg, #FFF3E0, #FFE0B2);
-  border-radius: var(--radius-full);
+  gap: var(--space-md);
+  padding: 14px 16px;
+  background: linear-gradient(135deg, rgba(255, 107, 107, 0.15), rgba(255, 149, 0, 0.08));
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 107, 107, 0.2);
+  width: 100%;
 }
 
 .fire {
-  font-size: var(--font-lg);
+  font-size: 32px;
+  animation: flameBounce 0.8s ease infinite alternate;
 }
 
 .count {
-  font-size: var(--font-xl);
+  font-size: 18px;
   font-weight: 700;
-  color: #E65100;
+  color: var(--coral);
 }
 
 .text {
-  font-size: var(--font-sm);
-  color: #BF360C;
+  font-size: var(--font-xs);
+  color: var(--t3);
+  margin-top: 1px;
+}
+
+.info {
+  flex: 1;
+}
+
+.freeze {
+  background: rgba(72, 219, 251, 0.12);
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: var(--font-xs);
+  color: var(--sky);
+  cursor: pointer;
+  border: none;
 }

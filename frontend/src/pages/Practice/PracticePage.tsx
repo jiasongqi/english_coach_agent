@@ -9,6 +9,8 @@ import { InputArea } from '@/components/input/InputArea';
 import { SceneProgressBar } from '@/components/scene/SceneProgressBar';
 import { ImprovementTip } from '@/components/feedback/ImprovementTip';
 import { SceneCompleteCard } from '@/components/feedback/SceneCompleteCard';
+import { ScoreCard } from '@/components/feedback/ScoreCard';
+import { XpToast } from '@/components/feedback/XpToast';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import styles from './PracticePage.module.css';
 
@@ -19,6 +21,11 @@ export function PracticePage() {
   const {
     messages, choices, mode, isProcessing, currentStep, sceneComplete,
     lastImprovement, startSession, sendMessage, sendChoice, endSession, reset,
+    showScoreCard, lastScore, lastEncouragementCn, lastEncouragementEn,
+    lastGrammarScore, lastVocabScore, lastFluencyScore,
+    lastXpGained, lastLevelUp, dismissScoreCard,
+    showXpToast, xpToastMessage,
+    sceneTheme,
   } = usePracticeStore();
   const { userBasic } = useUserStore();
 
@@ -67,7 +74,29 @@ export function PracticePage() {
   };
 
   return (
-    <div className={styles.page}>
+    <div
+      className={styles.page}
+      style={sceneTheme ? {
+        background: sceneTheme.backgroundGradient,
+        '--scene-accent': sceneTheme.accentColor,
+      } as React.CSSProperties : undefined}
+    >
+      {/* XP toast */}
+      <XpToast xp={lastXpGained} message={xpToastMessage} visible={showXpToast} />
+
+      {/* Score card overlay */}
+      <ScoreCard
+        score={lastScore}
+        encouragementCn={lastEncouragementCn}
+        encouragementEn={lastEncouragementEn}
+        grammarScore={lastGrammarScore}
+        vocabScore={lastVocabScore}
+        fluencyScore={lastFluencyScore}
+        xp={lastXpGained}
+        levelUp={lastLevelUp}
+        visible={showScoreCard}
+        onClose={dismissScoreCard}
+      />
       <header className={styles.header}>
         <button className={styles.backBtn} onClick={handleBack}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

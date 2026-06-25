@@ -16,15 +16,56 @@ html {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto,
     'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   font-size: var(--font-md);
-  color: var(--text-primary);
-  background-color: var(--bg-page);
+  color: var(--text);
+  background: #030308;
   line-height: 1.5;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+/* ===== Background decoration ===== */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 40%, rgba(108, 92, 231, 0.06) 0%, transparent 100%),
+    radial-gradient(ellipse 80% 40% at 50% 90%, rgba(255, 107, 107, 0.04) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Background floating particles */
+body::after {
+  content: '';
+  position: fixed;
+  inset: -50%;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, 0.12), transparent),
+    radial-gradient(1px 1px at 40% 70%, rgba(255, 255, 255, 0.08), transparent),
+    radial-gradient(1.5px 1.5px at 60% 20%, rgba(255, 255, 255, 0.1), transparent),
+    radial-gradient(1px 1px at 80% 60%, rgba(255, 255, 255, 0.06), transparent),
+    radial-gradient(1.5px 1.5px at 15% 85%, rgba(255, 255, 255, 0.09), transparent),
+    radial-gradient(1px 1px at 70% 45%, rgba(255, 255, 255, 0.07), transparent),
+    radial-gradient(1px 1px at 90% 15%, rgba(255, 255, 255, 0.05), transparent),
+    radial-gradient(1px 1px at 30% 55%, rgba(255, 255, 255, 0.08), transparent),
+    radial-gradient(1.5px 1.5px at 55% 80%, rgba(255, 255, 255, 0.07), transparent);
+  pointer-events: none;
+  z-index: 0;
+  animation: bgDrift 60s linear infinite;
+}
+
+@keyframes bgDrift {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(10px, -8px); }
+  50% { transform: translate(-5px, 12px); }
+  75% { transform: translate(-8px, -5px); }
+  100% { transform: translate(0, 0); }
 }
 
 #root {
@@ -32,6 +73,19 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  position: relative;
+  z-index: 1;
+  padding: 20px 12px 32px;
+}
+
+/* ===== Global .page rule =====
+   Every page gets this via CSS Modules, but this ensures consistency. */
+.page {
+  width: 100%;
+  max-width: 100%;
 }
 
 button {
@@ -63,7 +117,7 @@ img {
   display: block;
 }
 
-/* Scrollbar styling */
+/* Scrollbar styling - dark */
 ::-webkit-scrollbar {
   width: 4px;
 }
@@ -73,6 +127,24 @@ img {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--text-muted);
+  background: rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-full);
+}
+
+/* ===== Responsive: narrow screens (actual phones) ===== */
+@media (max-width: 480px) {
+  body {
+    background: var(--bg);
+  }
+
+  body::before,
+  body::after {
+    display: none;
+  }
+
+  #root {
+    padding: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
 }

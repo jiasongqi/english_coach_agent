@@ -5,6 +5,8 @@ import { PracticePage } from '@/pages/Practice/PracticePage';
 import { SpeechPracticePage } from '@/pages/SpeechPractice/SpeechPracticePage';
 import { ProgressPage } from '@/pages/Progress/ProgressPage';
 import { SettingsPage } from '@/pages/Settings/SettingsPage';
+import AchievementsPage from '@/pages/Achievements/AchievementsPage';
+import MistakesPage from '@/pages/Mistakes/MistakesPage';
 
 export const router = createBrowserRouter([
   {
@@ -14,6 +16,8 @@ export const router = createBrowserRouter([
       { path: '/practice/:sceneId', element: <PracticePage /> },
       { path: '/speech', element: <SpeechPracticePage /> },
       { path: '/progress', element: <ProgressPage /> },
+      { path: '/achievements', element: <AchievementsPage /> },
+      { path: '/mistakes', element: <MistakesPage /> },
       { path: '/settings', element: <SettingsPage /> },
     ],
   },

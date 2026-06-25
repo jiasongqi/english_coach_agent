@@ -1,40 +1,61 @@
 .nav {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: var(--max-width);
-  height: calc(var(--nav-height) + var(--safe-bottom));
-  padding-bottom: var(--safe-bottom);
-  background: var(--bg-nav);
   display: flex;
-  align-items: center;
-  justify-content: space-around;
-  box-shadow: 0 -1px 8px rgba(0, 0, 0, 0.06);
+  padding: 6px 12px calc(6px + var(--safe-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  gap: 4px;
+  width: 100%;
   z-index: 100;
+  flex-shrink: 0;
+  border-radius: 0 0 28px 28px;
+}
+
+@media (max-width: 480px) {
+  .nav {
+    border-radius: 0;
+  }
 }
 
 .navItem {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: var(--space-xs) var(--space-lg);
-  color: var(--text-muted);
-  transition: color 0.2s;
+  padding: 6px 2px;
+  border-radius: 12px;
+  transition: all 0.15s;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--t3);
+  border: none;
+  background: none;
+  cursor: pointer;
+  position: relative;
   -webkit-tap-highlight-color: transparent;
+  text-decoration: none;
+}
+
+.navIcon {
+  font-size: 20px;
 }
 
 .navItem.active {
-  color: var(--color-primary);
+  color: var(--accent2);
 }
 
-.icon {
-  font-size: var(--font-xl);
-  line-height: 1;
-}
-
-.label {
-  font-size: var(--font-xs);
+.badge {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 18px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }

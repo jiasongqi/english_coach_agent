@@ -1,19 +1,43 @@
 .shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
+  width: 100%;
   max-width: var(--max-width);
+  min-height: calc(100vh - 52px);
+  min-height: calc(100dvh - 52px);
   margin: 0 auto;
-  background: var(--bg-page);
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 80px rgba(108, 92, 231, 0.12),
+    0 0 200px rgba(108, 92, 231, 0.04),
+    0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* On narrow screens (actual phones), fill full width — no card effect */
+@media (max-width: 480px) {
+  .shell {
+    border-radius: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    box-shadow: none;
+  }
 }
 
 .main {
   flex: 1;
-  padding-bottom: calc(var(--nav-height) + var(--safe-bottom));
+  width: 100%;
+  max-width: 100%;
   overflow-y: auto;
 }
 
+.main::-webkit-scrollbar {
+  display: none;
+}
+
 .fullscreen {
-  padding-bottom: 0;
+  /* fullscreen pages (practice) hide bottom nav */
 }

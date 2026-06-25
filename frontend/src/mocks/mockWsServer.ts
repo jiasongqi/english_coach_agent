@@ -1,5 +1,6 @@
 import type { WsClientMessage, WsServerMessage, ChoiceOption, MistakeTag } from '@/types';
 import { mockSceneDetails } from './data/scenes';
+import { getEncouragement, generateScore } from './data/xp';
 
 type MessageCallback = (data: string) => void;
 
@@ -12,6 +13,9 @@ export class MockWebSocket {
   private turnCount: number = 0;
   private consecutiveFail: number = 0;
   private dialogueIndex: number = 0;
+  private totalXp: number = 350;
+  private level: number = 3;
+  private achievementCheckCount: number = 0;
 
   handleClientMessage(raw: string): void {
     const msg = JSON.parse(raw) as WsClientMessage;
@@ -85,6 +89,97 @@ export class MockWebSocket {
       case 'end':
         this.send({ type: 'session_ended', reason: 'user_ended' });
         break;
+
+      case 'scene_random': {
+        const ids = Object.keys(mockSceneDetails);
+        const randomId = ids[Math.floor(Math.random() * ids.length)];
+        const scene = mockSceneDetails[randomId];
+        this.send({
+          type: 'scene_matched',
+          sceneId: randomId,
+          sceneName: scene.name,
+          mode: 'random',
+          theme: {
+            backgroundGradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            accentColor: '#7C5CFC',
+            textColor: '#FFFFFF',
+            particleColor: '#A78BFA',
+            immersionDescription: scene.goal,
+            emoji: '🎰',
+          },
+        });
+        break;
+      }
+
+      case 'scene_custom':
+        this.send({
+          type: 'scene_matched',
+          sceneId: `custom_${Date.now()}`,
+          sceneName: msg.description.slice(0, 30),
+          mode: 'custom',
+          theme: {
+            backgroundGradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+            accentColor: '#F5576C',
+            textColor: '#FFFFFF',
+            particleColor: '#F093FB',
+            immersionDescription: msg.description,
+            emoji: '🎨',
+          },
+        });
+        break;
+
+      case 'get_xp':
+        this.send({
+          type: 'xp_data',
+          totalXp: this.totalXp,
+          level: this.level,
+          levelTitle: `Lv.${this.level}`,
+          progressPct: 50,
+          todayXp: 85,
+          xpToNextLevel: 250,
+        });
+        break;
+
+      case 'get_achievements':
+        this.send({
+          type: 'achievements_data',
+          unlocked: 3,
+          total: 8,
+          achievements: [
+            { id: 'first_conversation', nameCn: '初次开口', nameEn: 'First Words', descCn: '完成第一次对话', icon: '🎯', unlocked: true, unlockedAt: '2026-06-23T10:30:00' },
+            { id: 'three_day_streak', nameCn: '三日坚持', nameEn: '3-Day Streak', descCn: '连续学习3天', icon: '🔥', unlocked: true, unlockedAt: '2026-06-25T09:00:00' },
+          ],
+        });
+        break;
+
+      case 'get_mistakes':
+        this.send({
+          type: 'mistakes_data',
+          totalMistakes: 7,
+          totalCorrected: 3,
+          scenes: [{ sceneId: 'fast_food_order', sceneName: 'Fast Food Ordering', total: 2, corrected: 1 }],
+          entries: [],
+        });
+        break;
+
+      case 'get_scenes':
+        // Already handled by sceneHandlers via HTTP
+        break;
+
+      case 'add_to_notebook':
+        this.send({
+          type: 'notebook_added',
+          entryId: `nb_${Date.now()}`,
+          sentence: msg.sentence,
+          keyWords: msg.keyWords,
+          sceneId: msg.sceneId,
+          sceneName: 'Fast Food Ordering',
+        });
+        break;
+
+      case 'mark_word_mastered':
+        // Simulate mastery update
+        break;
     }
   }
 
@@ -99,18 +194,72 @@ export class MockWebSocket {
     if (isCorrect) {
       this.consecutiveFail = 0;
 
+      const { score, grammar, vocab, fluency } = generateScore();
+      const encouragement = getEncouragement(score);
+      const xpGained = 10;
+      this.totalXp += xpGained;
+      const newLevel = Math.floor(Math.sqrt(this.totalXp / 100)) + 1;
+      const levelUp = newLevel > this.level;
+      if (levelUp) this.level = newLevel;
+
       // Send evaluation
       this.send({
         type: 'evaluation',
         pass: true,
         mistakes: [],
-        grammarScore: 0.85 + Math.random() * 0.1,
-        vocabScore: 0.8 + Math.random() * 0.15,
-        fluencyScore: 0.75 + Math.random() * 0.15,
+        grammarScore: grammar,
+        vocabScore: vocab,
+        fluencyScore: fluency,
         masteryUpdates: {
           patterns: { "I'd like": 0.1 },
           vocabulary: { [userText.split(' ').slice(-1)[0]]: 0.05 },
         },
+      });
+
+      // Send turn score
+      this.delay(() => {
+        this.send({
+          type: 'turn_score',
+          score,
+          encouragementCn: encouragement.cn,
+          encouragementEn: encouragement.en,
+          grammarScore: grammar,
+          vocabScore: vocab,
+          fluencyScore: fluency,
+        });
+
+        // Send XP granted
+        this.delay(() => {
+          this.send({
+            type: 'xp_granted',
+            xp: xpGained,
+            newTotal: this.totalXp,
+            levelUp,
+            newLevel: levelUp ? this.level : null,
+            score,
+            encouragementCn: encouragement.cn,
+            encouragementEn: encouragement.en,
+            grammarScore: grammar,
+            vocabScore: vocab,
+            fluencyScore: fluency,
+          });
+
+          // Check achievement unlock
+          this.achievementCheckCount++;
+          if (this.achievementCheckCount === 5) {
+            this.delay(() => {
+              this.send({
+                type: 'achievement_unlocked',
+                achievements: [{
+                  id: 'five_turns',
+                  nameCn: '五轮连胜',
+                  nameEn: 'Five in a Row',
+                  icon: '🔥',
+                }],
+              });
+            });
+          }
+        });
       });
 
       this.currentStepIndex++;
@@ -129,12 +278,30 @@ export class MockWebSocket {
               consecutiveFail: 0,
             },
           });
+
+          // Scene complete XP bonus
+          this.delay(() => {
+            this.totalXp += 50;
+            this.send({
+              type: 'xp_granted',
+              xp: 50,
+              newTotal: this.totalXp,
+              levelUp: false,
+              newLevel: null,
+              score: 100,
+              encouragementCn: '场景通关！太棒了 🏆',
+              encouragementEn: 'Scene cleared! Amazing! 🏆',
+              grammarScore: 1.0,
+              vocabScore: 1.0,
+              fluencyScore: 1.0,
+            });
+          });
         });
         return;
       }
 
       // Advance to next dialogue turn
-      this.dialogueIndex += 2; // skip user turn, go to next coach turn
+      this.dialogueIndex += 2;
       const nextCoachLine = scene.dialogueScript[this.dialogueIndex]?.text || 'Good! What else?';
       const nextChoices = this.generateChoices(this.dialogueIndex + 1);
 
@@ -157,15 +324,32 @@ export class MockWebSocket {
         ? ['wrong_word']
         : ['wrong_word', 'incomplete']) as MistakeTag[];
 
+      const { score, grammar, vocab, fluency } = generateScore();
+      const lowScore = Math.max(60, score - 15);
+      const encouragement = getEncouragement(lowScore);
+
       // Send evaluation
       this.send({
         type: 'evaluation',
         pass: false,
         mistakes,
-        grammarScore: 0.3 + Math.random() * 0.2,
-        vocabScore: 0.35 + Math.random() * 0.2,
-        fluencyScore: 0.4 + Math.random() * 0.2,
+        grammarScore: grammar * 0.7,
+        vocabScore: vocab * 0.7,
+        fluencyScore: fluency * 0.7,
         masteryUpdates: { patterns: {}, vocabulary: {} },
+      });
+
+      // Send turn score (still encouraged, min 60)
+      this.delay(() => {
+        this.send({
+          type: 'turn_score',
+          score: lowScore,
+          encouragementCn: encouragement.cn,
+          encouragementEn: encouragement.en,
+          grammarScore: Math.round(grammar * 0.7 * 100) / 100,
+          vocabScore: Math.round(vocab * 0.7 * 100) / 100,
+          fluencyScore: Math.round(fluency * 0.7 * 100) / 100,
+        });
       });
 
       // Generate retry message

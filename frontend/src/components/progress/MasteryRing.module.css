@@ -2,12 +2,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-xs);
+  gap: 6px;
   position: relative;
 }
 
 .svg {
   display: block;
+  filter: drop-shadow(0 0 12px rgba(108, 92, 231, 0.25));
 }
 
 .progress {
@@ -18,20 +19,21 @@
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
-  bottom: 20px;
+  width: 100%;
+  height: calc(100% - 22px); /* leave room for label below */
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .value {
-  font-size: var(--font-md);
-  font-weight: 700;
-  color: var(--text-primary);
+  font-size: var(--font-lg);
+  font-weight: 800;
+  color: var(--text);
 }
 
 .label {
   font-size: var(--font-xs);
-  color: var(--text-secondary);
+  color: var(--t3);
+  text-align: center;
 }
