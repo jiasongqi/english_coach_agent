@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 
 from agentscope.agent import Agent
 from agentscope.credential import OpenAICredential
@@ -7,9 +8,12 @@ from agentscope.message import UserMsg
 from agentscope.model import OpenAIChatModel
 from models.schema import EvaluationResult
 
+from tools.retry import with_retry
 
-XIAOMI_API_KEY = "你的key"
-XIAOMI_BASE_URL = "https://token-plan-cn.xiaomimimo.com/v1"
+
+# Xiaomi API config — prefer environment variables
+XIAOMI_API_KEY = os.environ.get("XIAOMI_API_KEY", "你的key")
+XIAOMI_BASE_URL = os.environ.get("XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1")
 
 EVALUATOR_SYSTEM_PROMPT = """你是一位严格的英语评估官，只负责分析学习者的回答，不进行任何教学或鼓励。
 你必须输出一个JSON格式的评估结果，不要多输出任何文字。
@@ -42,6 +46,7 @@ class EvaluatorAgent:
             ),
         )
 
+    @with_retry(max_retries=3, base_delay=1.0)
     def reply(self, content: str, state: dict = None) -> EvaluationResult:
         if state is None:
             state = {}
@@ -60,7 +65,7 @@ class EvaluatorAgent:
 
         try:
             data = json.loads(raw)
-        except:
+        except (json.JSONDecodeError, ValueError, KeyError):
             data = {
                 "pass": True, "mistakes": [], "translationese": False,
                 "improvement_point": "Good try!", "grammar_score": 0.8,

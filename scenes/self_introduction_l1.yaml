@@ -1,0 +1,49 @@
+scene_id: "self_introduction_l1"
+name: "Self Introduction"
+level: "L1"
+goal: "Introduce yourself: name, job, hobby"
+difficulty: "basic"
+
+required_patterns:
+  - "My name is ..."
+  - "I am a ..."
+required_words:
+  - "name"
+  - "teacher"
+  - "reading"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hi there! I'm Tina. What's your name?"
+  - role: "user"
+    expected: "My name is Li Wei."
+  - role: "coach"
+    text: "Nice to meet you! What do you do?"
+  - role: "user"
+    expected: "I am a teacher."
+  - role: "coach"
+    text: "That's great! What do you like to do?"
+  - role: "user"
+    expected: "I like reading."
+
+progression:
+  - id: say_name
+    required_words:
+      - name
+    required_patterns:
+      - "My name is"
+  - id: say_job
+    required_words:
+      - teacher
+    required_patterns:
+      - "I am a"
+  - id: say_hobby
+    required_words:
+      - reading
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

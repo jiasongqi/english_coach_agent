@@ -1,0 +1,51 @@
+scene_id: "supermarket_shopping_l1"
+name: "Supermarket Shopping"
+level: "L1"
+goal: "Ask for items and check prices at a supermarket"
+difficulty: "basic"
+
+required_patterns:
+  - "Where is ..."
+  - "How much ..."
+required_words:
+  - "apple"
+  - "milk"
+  - "price"
+
+dialogue_script:
+  - role: "coach"
+    text: "Welcome to our store! Can I help you find something?"
+  - role: "user"
+    expected: "Where is the apple?"
+  - role: "coach"
+    text: "The apples are over there. Anything else?"
+  - role: "user"
+    expected: "Where is the milk?"
+  - role: "coach"
+    text: "Right next to the apples. That will be 5 dollars."
+  - role: "user"
+    expected: "How much is the price?"
+
+progression:
+  - id: find_apple
+    required_words:
+      - apple
+    required_patterns:
+      - "Where is"
+  - id: find_milk
+    required_words:
+      - milk
+    required_patterns:
+      - "Where is"
+  - id: check_price
+    required_words:
+      - price
+    required_patterns:
+      - "How much"
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

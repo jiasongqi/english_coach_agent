@@ -6,10 +6,12 @@ from agentscope.credential import OpenAICredential
 from agentscope.message import UserMsg
 from agentscope.model import OpenAIChatModel
 
+from tools.retry import with_retry
 
-# Xiaomi API config
-XIAOMI_API_KEY = "你的key"
-XIAOMI_BASE_URL = "https://token-plan-cn.xiaomimimo.com/v1"
+
+# Xiaomi API config — prefer environment variables
+XIAOMI_API_KEY = os.environ.get("XIAOMI_API_KEY", "你的key")
+XIAOMI_BASE_URL = os.environ.get("XIAOMI_BASE_URL", "https://token-plan-cn.xiaomimimo.com/v1")
 
 
 def create_model(temperature=0.3):
@@ -31,7 +33,8 @@ class CoachAgent:
         )
 
     def _load_prompt(self):
-        with open('prompts/coach_prompt.md', 'r', encoding='utf-8') as f:
+        prompt_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'prompts', 'coach_prompt.md')
+        with open(prompt_path, 'r', encoding='utf-8') as f:
             return f.read()
 
     def build_prompt(self, state: dict) -> str:
@@ -43,6 +46,7 @@ class CoachAgent:
             f"【评估反馈】{state.get('improvement_point', 'No previous feedback.')}\n"
         )
 
+    @with_retry(max_retries=3, base_delay=1.0)
     def reply(self, content: str, state: dict = None) -> str:
         if state is None:
             state = {}

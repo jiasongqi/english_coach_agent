@@ -4,8 +4,12 @@ from datetime import datetime
 from models.schema import LearningEvent
 
 
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_DEFAULT_MEMORY_PATH = os.path.join(_PROJECT_ROOT, "memory")
+
+
 class MemoryAgent:
-    def __init__(self, name: str, base_path: str = "memory"):
+    def __init__(self, name: str, base_path: str = _DEFAULT_MEMORY_PATH):
         self.name = name
         self.base_path = base_path
         os.makedirs(base_path, exist_ok=True)

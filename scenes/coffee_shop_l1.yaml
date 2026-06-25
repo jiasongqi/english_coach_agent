@@ -1,0 +1,49 @@
+scene_id: "coffee_shop_l1"
+name: "Coffee Shop"
+level: "L1"
+goal: "Order a coffee and ask for the price"
+difficulty: "basic"
+
+required_patterns:
+  - "I'd like ..."
+  - "How much ..."
+required_words:
+  - "coffee"
+  - "price"
+
+dialogue_script:
+  - role: "coach"
+    text: "Good morning! What can I get you?"
+  - role: "user"
+    expected: "I'd like a coffee, please."
+  - role: "coach"
+    text: "Sure! Large or small?"
+  - role: "user"
+    expected: "Large, please."
+  - role: "coach"
+    text: "That's 6 dollars."
+  - role: "user"
+    expected: "How much is it?"
+
+progression:
+  - id: order_coffee
+    required_words:
+      - coffee
+    required_patterns:
+      - "I'd like"
+  - id: choose_size
+    required_words:
+      - large
+      - small
+  - id: ask_price
+    required_words:
+      - price
+    required_patterns:
+      - "How much"
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"
