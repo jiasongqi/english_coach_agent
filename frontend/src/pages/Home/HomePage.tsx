@@ -38,6 +38,19 @@ export function HomePage() {
       </header>
 
       <section className={styles.section}>
+        <button className={styles.speechCard} onClick={() => navigate('/speech')}>
+          <div className={styles.speechIcon}>🎤</div>
+          <div className={styles.speechInfo}>
+            <h3 className={styles.speechTitle}>语音对话练习</h3>
+            <p className={styles.speechDesc}>用语音和 AI 教练自由对话</p>
+          </div>
+          <svg className={styles.speechArrow} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      </section>
+
+      <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Practice Scenes</h2>
         <div className={styles.grid}>
           {scenes.map((scene) => (

@@ -4,7 +4,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 
 export function AppShell() {
   const location = useLocation();
-  const isPractice = location.pathname.startsWith('/practice');
+  const isPractice = location.pathname.startsWith('/practice') || location.pathname.startsWith('/speech');
 
   return (
     <div className={styles.shell}>
