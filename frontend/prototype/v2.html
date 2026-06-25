@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>SpeakUp — 一站式英语口语教练</title>
+<style>
+  :root {
+    --bg-deep: #0D0D1A;
+    --bg-card: #16162B;
+    --bg-card-hover: #1E1E3A;
+    --bg-input: #202040;
+    --border: rgba(255,255,255,0.06);
+    --border-active: rgba(108,92,231,0.4);
+    --text: #FFFFFF;
+    --text2: #9090AD;
+    --text3: #525270;
+    --purple: #6C5CE7;
+    --purple-light: #A78BFA;
+    --purple-glow: rgba(108,92,231,0.25);
+    --coral: #FF6B6B;
+    --coral-glow: rgba(255,107,107,0.2);
+    --gold: #FFD93D;
+    --gold-bg: rgba(255,217,61,0.1);
+    --green: #00D2A0;
+    --green-bg: rgba(0,210,160,0.1);
+    --sky: #48DBFB;
+    --sky-bg: rgba(72,219,251,0.1);
+    --radius: 20px;
+    --radius-sm: 14px;
+    --radius-xs: 10px;
+    --shadow-lg: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+    background: #0A0A14;
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100vh; padding: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--bg-deep);
+    border-radius: 44px; overflow: hidden; position: relative;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.06), 0 30px 80px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column;
+  }
+  .screen { display: none; flex-direction: column; flex: 1; position: relative; }
+  .screen.active { display: flex; }
+
+  /* ===== STATUS BAR ===== */
+  .status-bar {
+    height: 54px; padding: 16px 28px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text); }
+
+  /* ===== SCROLL AREA ===== */
+  .scroll-area {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 18px 12px;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ===== HERO / GREETING ===== */
+  .greeting { padding: 4px 0 8px; }
+  .greeting .wave { font-size: 32px; margin-bottom: 4px; }
+  .greeting h2 { font-size: 26px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+  .greeting h2 span { background: linear-gradient(135deg, var(--purple-light), var(--sky)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .greeting .sub { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+  /* ===== STATS ROW ===== */
+  .stats-row { display: flex; gap: 10px; margin: 6px 0 16px; }
+  .stat-card {
+    flex: 1; background: var(--bg-card); border-radius: var(--radius-sm);
+    padding: 14px; border: 1px solid var(--border);
+    position: relative; overflow: hidden;
+  }
+  .stat-card .stat-icon { font-size: 20px; margin-bottom: 6px; }
+  .stat-card .stat-val { font-size: 22px; font-weight: 700; color: var(--text); }
+  .stat-card .stat-label { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .stat-card .stat-glow {
+    position: absolute; top: -20px; right: -20px;
+    width: 60px; height: 60px; border-radius: 50%;
+    opacity: 0.12; pointer-events: none;
+  }
+  .stat-card.streak .stat-glow { background: var(--coral); }
+  .stat-card.words .stat-glow { background: var(--purple); }
+  .stat-card.mins .stat-glow { background: var(--green); }
+
+  /* ===== SECTION HEADER ===== */
+  .section-title {
+    font-size: 15px; font-weight: 600; color: var(--text);
+    margin: 18px 0 10px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-title .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--purple);
+  }
+
+  /* ===== SMART MATCH CARD ===== */
+  .smart-match {
+    background: linear-gradient(135deg, #1E1040 0%, #1A1535 40%, #0F2540 100%);
+    border-radius: var(--radius); padding: 20px;
+    border: 1px solid rgba(108,92,231,0.2);
+    position: relative; overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .smart-match::before {
+    content: ''; position: absolute; top: -40px; right: -30px;
+    width: 120px; height: 120px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(108,92,231,0.2), transparent);
+    pointer-events: none;
+  }
+  .smart-match .ai-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: 20px;
+    background: rgba(108,92,231,0.15); color: var(--purple-light);
+    font-size: 12px; font-weight: 600;
+  }
+  .smart-match .ai-badge .pulse {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--purple-light);
+    animation: pulse 1.5s ease infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
+  .smart-match h3 { font-size: 18px; font-weight: 700; color: var(--text); margin: 12px 0 4px; }
+  .smart-match p { font-size: 13px; color: var(--text2); margin-bottom: 14px; line-height: 1.5; }
+  .smart-match .match-actions { display: flex; gap: 10px; }
+  .btn {
+    padding: 12px 20px; border-radius: 30px; font-size: 14px; font-weight: 600;
+    border: none; cursor: pointer; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-glow {
+    background: linear-gradient(135deg, var(--purple), #8B5CF6);
+    color: white; box-shadow: 0 6px 24px var(--purple-glow);
+  }
+  .btn-glow:active { transform: scale(0.96); }
+  .btn-outline {
+    background: transparent; color: var(--purple-light);
+    border: 1.5px solid rgba(108,92,231,0.3);
+  }
+  .btn-outline:active { background: rgba(108,92,231,0.1); }
+
+  /* ===== SCENE CARDS (swipeable) ===== */
+  .scene-deck { margin-bottom: 14px; }
+  .scene-card-h {
+    background: var(--bg-card); border-radius: var(--radius); padding: 18px;
+    border: 1px solid var(--border); margin-bottom: 10px;
+    display: flex; gap: 14px; align-items: center; cursor: pointer;
+    transition: all 0.2s; position: relative;
+  }
+  .scene-card-h:active { background: var(--bg-card-hover); border-color: var(--border-active); }
+  .scene-card-h .sc-emoji {
+    font-size: 32px; width: 52px; height: 52px;
+    background: var(--bg-input); border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .scene-card-h .sc-info { flex: 1; min-width: 0; }
+  .scene-card-h .sc-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .scene-card-h .sc-desc { font-size: 12px; color: var(--text3); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scene-card-h .sc-tags { display: flex; gap: 6px; margin-top: 6px; }
+  .sc-tag {
+    padding: 3px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;
+  }
+  .sc-tag.pain { background: var(--coral-glow); color: var(--coral); }
+  .sc-tag.level { background: var(--purple-glow); color: var(--purple-light); }
+  .sc-tag.time { background: var(--sky-bg); color: var(--sky); }
+  .scene-card-h .sc-arrow { color: var(--text3); font-size: 14px; }
+
+  /* ===== FREE INPUT ===== */
+  .free-input-card {
+    background: var(--bg-card); border-radius: var(--radius); padding: 18px;
+    border: 1px dashed rgba(108,92,231,0.25); margin-bottom: 20px;
+    transition: border-color 0.3s;
+  }
+  .free-input-card:focus-within { border-color: var(--purple); border-style: solid; }
+  .free-input-card .fi-label {
+    font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .free-input-card textarea {
+    width: 100%; background: var(--bg-input); border: none; border-radius: var(--radius-xs);
+    padding: 14px; color: var(--text); font-size: 14px; font-family: inherit;
+    resize: none; outline: none; line-height: 1.5;
+    transition: all 0.2s;
+  }
+  .free-input-card textarea::placeholder { color: var(--text3); }
+  .free-input-card .fi-footer {
+    display: flex; justify-content: space-between; align-items: center; margin-top: 12px;
+  }
+  .fi-hints { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fi-hint {
+    padding: 6px 12px; border-radius: 16px;
+    background: var(--bg-input); color: var(--text2); font-size: 12px;
+    cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+  }
+  .fi-hint:hover { border-color: var(--purple); color: var(--purple-light); }
+
+  /* ===== CHAT SCREEN ===== */
+  .chat-header {
+    padding: 8px 18px 12px; display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .chat-header .back-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--bg-card); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--text2); cursor: pointer; flex-shrink: 0;
+  }
+  .chat-header .ch-info { flex: 1; min-width: 0; }
+  .chat-header .ch-scene { font-size: 15px; font-weight: 600; color: var(--text); }
+  .chat-header .ch-detail { font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .chat-header .ch-voice-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--green); border: none; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 16px rgba(0,210,160,0.3);
+  }
+
+  /* Chat Messages */
+  .chat-list { display: flex; flex-direction: column; gap: 6px; }
+  .msg-row { display: flex; flex-direction: column; max-width: 84%; }
+  .msg-row.coach { align-self: flex-start; }
+  .msg-row.user { align-self: flex-end; }
+  .msg-row.system { align-self: center; max-width: 90%; }
+  .msg-bubble {
+    padding: 12px 16px; border-radius: 18px;
+    font-size: 14.5px; line-height: 1.5; position: relative;
+    word-break: break-word;
+  }
+  .coach .msg-bubble {
+    background: var(--bg-card); color: var(--text);
+    border-bottom-left-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .user .msg-bubble {
+    background: linear-gradient(135deg, var(--purple), #8B5CF6);
+    color: white; border-bottom-right-radius: 6px;
+  }
+  .system .msg-bubble {
+    background: transparent; color: var(--text3);
+    font-size: 12px; text-align: center; padding: 6px 14px;
+  }
+
+  /* Translatable word */
+  .tw {
+    border-bottom: 2px dotted var(--gold);
+    cursor: pointer; padding: 0 1px;
+    color: var(--gold); transition: all 0.15s;
+  }
+  .tw:active { background: var(--gold-bg); border-radius: 3px; }
+
+  /* Quick Action Chips in chat */
+  .quick-actions {
+    display: flex; gap: 8px; padding: 8px 0; flex-wrap: wrap;
+  }
+  .qa-chip {
+    padding: 8px 14px; border-radius: 20px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text2); font-size: 13px;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .qa-chip:active { border-color: var(--purple); color: var(--text); }
+
+  /* Voice Button (FAB) */
+  .voice-fab {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), #8B5CF6);
+    border: none; cursor: pointer; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; box-shadow: 0 8px 32px var(--purple-glow);
+    transition: all 0.2s;
+  }
+  .voice-fab:active { transform: translateX(-50%) scale(0.9); }
+  .voice-fab.recording {
+    background: linear-gradient(135deg, var(--coral), #FF8E8E);
+    animation: fabPulse 1.2s ease infinite;
+    box-shadow: 0 0 40px var(--coral-glow);
+  }
+  @keyframes fabPulse { 0%,100% { box-shadow: 0 0 20px var(--coral-glow); } 50% { box-shadow: 0 0 50px rgba(255,107,107,0.5); } }
+
+  /* Text input row */
+  .chat-input-row {
+    padding: 10px 18px 14px; display: flex; gap: 10px; align-items: flex-end;
+    border-top: 1px solid var(--border); background: var(--bg-deep);
+  }
+  .chat-input-row input {
+    flex: 1; background: var(--bg-input); border: 1.5px solid var(--border);
+    border-radius: 24px; padding: 12px 18px; color: var(--text);
+    font-size: 14px; outline: none; transition: border-color 0.2s;
+  }
+  .chat-input-row input:focus { border-color: var(--purple); }
+  .chat-input-row input::placeholder { color: var(--text3); }
+  .chat-input-row .send-btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), #8B5CF6);
+    border: none; color: white; font-size: 18px; cursor: pointer;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ===== WORD DETAIL BOTTOM SHEET ===== */
+  .sheet-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5); z-index: 100;
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @keyframes slideUp { from { transform: translateY(100%); } }
+  .sheet-card {
+    background: var(--bg-card); border-radius: 28px 28px 0 0;
+    width: 100%; max-width: 390px; padding: 20px 22px 36px;
+    animation: slideUp 0.3s ease;
+    border: 1px solid var(--border); border-bottom: none;
+  }
+  .sheet-card .handle {
+    width: 36px; height: 4px; background: var(--text3);
+    border-radius: 2px; margin: 0 auto 18px;
+  }
+  .sheet-card .sw-main {
+    font-size: 32px; font-weight: 700; color: var(--text);
+    background: linear-gradient(135deg, var(--gold), #FFE066);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sheet-card .sw-phonetic { font-size: 15px; color: var(--text3); margin: 4px 0 6px; }
+  .sheet-card .sw-meaning { font-size: 18px; color: var(--text); font-weight: 500; }
+  .sheet-card .sw-context {
+    margin-top: 14px; padding: 14px; background: var(--bg-input);
+    border-radius: var(--radius-xs); font-size: 14px; color: var(--text2);
+    line-height: 1.5; border-left: 3px solid var(--gold);
+  }
+  .sheet-card .sw-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .sheet-card .sw-actions .btn { flex: 1; justify-content: center; }
+
+  /* ===== NOTEBOOK SCREEN ===== */
+  .nb-header {
+    padding: 8px 18px 14px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .nb-header h2 { font-size: 28px; font-weight: 700; color: var(--text); }
+  .nb-header .nb-mode {
+    padding: 6px 16px; border-radius: 20px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    font-size: 13px; color: var(--text2); cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .nb-stats-h { display: flex; gap: 8px; margin-bottom: 16px; }
+  .nb-stat-mini {
+    flex: 1; text-align: center; padding: 12px 8px;
+    background: var(--bg-card); border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .nb-stat-mini .val { font-size: 20px; font-weight: 700; }
+  .nb-stat-mini .lbl { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* Scene filters */
+  .nb-filters {
+    display: flex; gap: 8px; margin-bottom: 14px;
+    overflow-x: auto; padding-bottom: 4px;
+  }
+  .nb-filters::-webkit-scrollbar { display: none; }
+  .nb-filter {
+    flex-shrink: 0; padding: 8px 16px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--bg-card);
+    font-size: 13px; color: var(--text2); cursor: pointer; transition: all 0.15s;
+  }
+  .nb-filter.active { background: var(--purple); border-color: var(--purple); color: white; }
+
+  .nb-group {
+    background: var(--bg-card); border-radius: var(--radius);
+    margin-bottom: 10px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .nb-group-header {
+    padding: 14px 16px; display: flex; align-items: center;
+    cursor: pointer; user-select: none;
+  }
+  .nb-group-header .gb-icon { font-size: 24px; margin-right: 12px; }
+  .nb-group-header .gb-info { flex: 1; }
+  .nb-group-header .gb-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .nb-group-header .gb-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .nb-group-header .gb-arrow { color: var(--text3); transition: transform 0.3s; }
+  .nb-group-header.open .gb-arrow { transform: rotate(90deg); }
+  .nb-group-body { display: none; padding: 0 16px 14px; }
+  .nb-group-body.show { display: block; }
+
+  .nb-item {
+    padding: 12px; background: var(--bg-input); border-radius: var(--radius-xs);
+    margin-bottom: 8px;
+  }
+  .nb-item .nb-sentence {
+    font-size: 14px; color: var(--text); font-style: italic;
+    line-height: 1.5; margin-bottom: 8px;
+  }
+  .nb-item .nb-words { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nb-word-tag {
+    padding: 5px 10px; border-radius: 12px;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+    transition: all 0.15s;
+  }
+  .nb-word-tag.new { background: var(--gold-bg); color: var(--gold); }
+  .nb-word-tag.new .nb-word-meaning { color: #B8A04D; font-weight: 400; }
+  .nb-word-tag.got { background: var(--green-bg); color: var(--green); }
+  .nb-word-tag.got .nb-word-meaning { color: #007A5E; }
+  .nb-item .nb-review {
+    margin-top: 10px; display: flex; gap: 8px;
+  }
+  .nb-review-btn {
+    padding: 7px 14px; border-radius: 16px; font-size: 12px; font-weight: 600;
+    border: none; cursor: pointer; transition: all 0.15s;
+    background: var(--purple); color: white;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .nb-review-btn:active { opacity: 0.8; }
+
+  .empty-state {
+    text-align: center; padding: 60px 30px;
+  }
+  .empty-state .em-icon { font-size: 52px; margin-bottom: 14px; opacity: 0.3; }
+  .empty-state .em-title { font-size: 17px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .empty-state .em-desc { font-size: 13px; color: var(--text3); line-height: 1.5; }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    padding: 10px 22px; border-radius: 24px;
+    font-size: 13px; font-weight: 600; z-index: 200;
+    opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; white-space: nowrap;
+    background: var(--bg-card); color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg);
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="phone">
+
+  <!-- ==================== SCREEN: HOME ==================== -->
+  <div class="screen active" id="scr-home">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span class="status-icons">5G &nbsp;●●●●</span>
+    </div>
+    <div class="scroll-area">
+      <!-- Greeting -->
+      <div class="greeting">
+        <div class="wave">👋</div>
+        <h2>Hey Jason,<br><span>今天想练什么？</span></h2>
+        <div class="sub">你已经连续练习 <b style="color:var(--coral)">7 天</b>了，继续保持！</div>
+      </div>
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card streak">
+          <div class="stat-glow"></div>
+          <div class="stat-icon">🔥</div>
+          <div class="stat-val">7</div>
+          <div class="stat-label">连续天数</div>
+        </div>
+        <div class="stat-card words">
+          <div class="stat-glow"></div>
+          <div class="stat-icon">📝</div>
+          <div class="stat-val">86</div>
+          <div class="stat-label">错题本单词</div>
+        </div>
+        <div class="stat-card mins">
+          <div class="stat-glow"></div>
+          <div class="stat-icon">⏱</div>
+          <div class="stat-val">124</div>
+          <div class="stat-label">练习分钟</div>
+        </div>
+      </div>
+
+      <!-- AI Smart Match -->
+      <div class="smart-match">
+        <div class="ai-badge"><span class="pulse"></span> AI 智能推荐</div>
+        <h3>明天有个英文会议？</h3>
+        <p>根据你的学习记录，建议练习「工作周会发言」——用英语汇报进度、回应质疑、表达观点</p>
+        <div class="match-actions">
+          <button class="btn btn-glow" onclick="startScene('meeting')">🎯 开始练习</button>
+          <button class="btn btn-outline" onclick="randomScene()">🎲 换一个</button>
+        </div>
+      </div>
+
+      <!-- Section: 推荐场景 -->
+      <div class="section-title"><span class="dot"></span>痛点场景 · 练完开口不慌</div>
+      <div class="scene-deck" id="scene-deck"></div>
+
+      <!-- Free Input -->
+      <div class="free-input-card" id="free-input-card">
+        <div class="fi-label">✨ 或者，告诉我你想练什么</div>
+        <textarea id="free-scene-input" placeholder="例如：我想练习跟外国同事解释一个技术Bug、在机场改签机票、跟房东讨论涨房租……" rows="2"></textarea>
+        <div class="fi-footer">
+          <div class="fi-hints">
+            <span class="fi-hint" onclick="fillFreeInput('工作汇报')">💼 工作汇报</span>
+            <span class="fi-hint" onclick="fillFreeInput('电话客服')">📞 电话客服</span>
+            <span class="fi-hint" onclick="fillFreeInput('社交聊天')">💬 社交聊天</span>
+          </div>
+          <button class="btn btn-glow" onclick="startCustomScene()" style="padding:10px 20px;font-size:13px;">开始 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: CHAT ==================== -->
+  <div class="screen" id="scr-chat">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span class="status-icons">5G &nbsp;●●●●</span>
+    </div>
+    <div class="chat-header">
+      <button class="back-btn" onclick="goHome()">←</button>
+      <div class="ch-info">
+        <div class="ch-scene" id="chat-scene-name">工作周会发言</div>
+        <div class="ch-detail" id="chat-scene-detail">AI Coach · 中级 · 预计8分钟</div>
+      </div>
+      <button class="ch-voice-btn" onclick="showToast('🔊 切换为纯语音模式（可后续开发）')">🎧</button>
+    </div>
+    <div class="scroll-area" id="chat-scroll">
+      <div class="chat-list" id="chat-list"></div>
+      <div class="quick-actions" id="quick-actions"></div>
+    </div>
+    <!-- Voice FAB -->
+    <button class="voice-fab" id="voice-fab" onclick="toggleVoice()">🎤</button>
+    <!-- Text Input -->
+    <div class="chat-input-row" id="chat-input-row">
+      <input type="text" id="chat-input" placeholder="输入回复，或点击🎤语音输入..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="send-btn" onclick="sendMsg()">↑</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: NOTEBOOK ==================== -->
+  <div class="screen" id="scr-notebook">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span class="status-icons">5G &nbsp;●●●●</span>
+    </div>
+    <div class="nb-header">
+      <h2>错题本</h2>
+      <button class="nb-mode" onclick="toggleNotebookMode()" id="nb-mode-btn">📋 按场景</button>
+    </div>
+    <div class="scroll-area">
+      <div class="nb-stats-h">
+        <div class="nb-stat-mini"><div class="val" style="color:var(--gold)" id="nbs-total">0</div><div class="lbl">收录词句</div></div>
+        <div class="nb-stat-mini"><div class="val" style="color:var(--green)" id="nbs-got">0</div><div class="lbl">已掌握</div></div>
+        <div class="nb-stat-mini"><div class="val" style="color:var(--purple-light)" id="nbs-scenes">0</div><div class="lbl">覆盖场景</div></div>
+      </div>
+      <div class="nb-filters" id="nb-filters"></div>
+      <div id="nb-content"></div>
+    </div>
+  </div>
+
+  <!-- ==================== WORD DETAIL SHEET ==================== -->
+  <div class="sheet-overlay" id="word-sheet" style="display:none" onclick="closeSheet(event)">
+    <div class="sheet-card" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <div class="sw-main" id="sw-word">hamburger</div>
+      <div class="sw-phonetic" id="sw-phonetic">/ˈhæmbɜːrɡər/</div>
+      <div class="sw-meaning" id="sw-meaning">n. 汉堡包</div>
+      <div class="sw-context" id="sw-context"></div>
+      <div class="sw-actions">
+        <button class="btn btn-outline" id="sw-tts" onclick="showToast('🔊 播放发音中...')">🔊</button>
+        <button class="btn btn-glow" id="sw-save" onclick="saveWord()">📖 加入错题本</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const sceneData = [
+  { id: 'meeting', emoji: '💼', name: '工作周会发言', desc: '用英语汇报进度、回应质疑、表达观点', pain: '高频痛点', level: '中级', time: '8min', color: '#6C5CE7' },
+  { id: 'interview', emoji: '🎯', name: '英文面试模拟', desc: '自我介绍、项目经历、薪资谈判全流程', pain: '求职必练', level: '中高级', time: '15min', color: '#FF6B6B' },
+  { id: 'smalltalk', emoji: '💬', name: '同事闲聊 Small Talk', desc: '周一聊周末、午饭聊八卦、茶水间社交', pain: '日常刚需', level: '初级', time: '5min', color: '#48DBFB' },
+  { id: 'phone', emoji: '📞', name: '电话沟通实战', desc: '预约、投诉、取消订单——看不到表情更难', pain: '超难场景', level: '高级', time: '10min', color: '#FFD93D' },
+  { id: 'present', emoji: '🎤', name: '英文 Presentation', desc: '5分钟演讲 + 观众提问，克服上台恐惧', pain: '职场必备', level: '中高级', time: '12min', color: '#A78BFA' },
+  { id: 'travel', emoji: '✈️', name: '出国旅行应急', desc: '机场、酒店、餐厅、问路全覆盖', pain: '实用场景', level: '初级', time: '6min', color: '#00D2A0' },
+  { id: 'negotiate', emoji: '🤝', name: '商务谈判 & 议价', desc: '表达立场、讨价还价、达成一致', pain: '难度天花板', level: '高级', time: '15min', color: '#FF6B6B' },
+  { id: 'dating', emoji: '💕', name: '社交约会聊天', desc: '初次见面、兴趣爱好、轻松话题', pain: '社交恐惧', level: '中级', time: '8min', color: '#FF8E8E' },
+];
+
+const preChatMsgs = {
+  meeting: [
+    { role: 'system', text: '🎯 场景：周一项目周会 · 你需要在会上汇报本周进度' },
+    { role: 'coach', text: "Good morning, Jason! Let's start the weekly meeting. Can you <span class=\"tw\" data-word=\"update\" data-meaning=\"汇报/更新\" data-ph=\"/ʌpˈdeɪt/\" onclick=\"showWord(event,this)\">update</span> us on your project <span class=\"tw\" data-word=\"progress\" data-meaning=\"进度\" data-ph=\"/ˈproʊɡres/\" onclick=\"showWord(event,this)\">progress</span>?" },
+  ],
+  interview: [
+    { role: 'system', text: '🎯 场景：硅谷科技公司 · 第二轮技术面试' },
+    { role: 'coach', text: "Welcome, Jason! Tell me about a <span class=\"tw\" data-word=\"challenging\" data-meaning=\"有挑战性的\" data-ph=\"/ˈtʃælɪndʒɪŋ/\" onclick=\"showWord(event,this)\">challenging</span> project you've worked on. What was your <span class=\"tw\" data-word=\"approach\" data-meaning=\"方法/思路\" data-ph=\"/əˈproʊtʃ/\" onclick=\"showWord(event,this)\">approach</span>?" },
+  ],
+  smalltalk: [
+    { role: 'system', text: '💬 场景：午休时间 · 茶水间偶遇外国同事' },
+    { role: 'coach', text: "Hey Jason! How was your <span class=\"tw\" data-word=\"weekend\" data-meaning=\"周末\" data-ph=\"/ˈwiːkend/\" onclick=\"showWord(event,this)\">weekend</span>? Did you do anything <span class=\"tw\" data-word=\"interesting\" data-meaning=\"有趣的\" data-ph=\"/ˈɪntrəstɪŋ/\" onclick=\"showWord(event,this)\">interesting</span>?" },
+  ],
+  phone: [
+    { role: 'system', text: '📞 场景：致电酒店前台 · 需要改签预订日期' },
+    { role: 'coach', text: "Thank you for calling Grand Hotel. How can I <span class=\"tw\" data-word=\"assist\" data-meaning=\"帮助/协助\" data-ph=\"/əˈsɪst/\" onclick=\"showWord(event,this)\">assist</span> you today?" },
+  ],
+  present: [
+    { role: 'system', text: '🎤 场景：季度总结会 · 5分钟英文演讲 + Q&A' },
+    { role: 'coach', text: "Alright Jason, the floor is yours. Please <span class=\"tw\" data-word=\"brief\" data-meaning=\"简要的\" data-ph=\"/briːf/\" onclick=\"showWord(event,this)\">brief</span> us on this quarter's <span class=\"tw\" data-word=\"highlights\" data-meaning=\"亮点/重要成果\" data-ph=\"/ˈhaɪlaɪts/\" onclick=\"showWord(event,this)\">highlights</span>." },
+  ],
+  travel: [
+    { role: 'system', text: '✈️ 场景：纽约机场 · 航班延误需要改签' },
+    { role: 'coach', text: "I'm sorry sir, your flight has been <span class=\"tw\" data-word=\"delayed\" data-meaning=\"延误\" data-ph=\"/dɪˈleɪd/\" onclick=\"showWord(event,this)\">delayed</span>. Would you like to <span class=\"tw\" data-word=\"rebook\" data-meaning=\"重新预订\" data-ph=\"/riːˈbʊk/\" onclick=\"showWord(event,this)\">rebook</span> for tomorrow?" },
+  ],
+  negotiate: [
+    { role: 'system', text: '🤝 场景：供应商年度合同 · 需要争取更好的价格' },
+    { role: 'coach', text: "Your current <span class=\"tw\" data-word=\"proposal\" data-meaning=\"提案/报价\" data-ph=\"/prəˈpoʊzl/\" onclick=\"showWord(event,this)\">proposal</span> is a bit above our <span class=\"tw\" data-word=\"budget\" data-meaning=\"预算\" data-ph=\"/ˈbʌdʒɪt/\" onclick=\"showWord(event,this)\">budget</span>. What can you offer?" },
+  ],
+  dating: [
+    { role: 'system', text: '💕 场景：朋友介绍认识 · 第一次喝咖啡' },
+    { role: 'coach', text: "So Jason, what do you do for <span class=\"tw\" data-word=\"fun\" data-meaning=\"乐趣/消遣\" data-ph=\"/fʌn/\" onclick=\"showWord(event,this)\">fun</span>? Any <span class=\"tw\" data-word=\"hobbies\" data-meaning=\"爱好\" data-ph=\"/ˈhɒbiz/\" onclick=\"showWord(event,this)\">hobbies</span> you're <span class=\"tw\" data-word=\"passionate\" data-meaning=\"热爱的\" data-ph=\"/ˈpæʃənət/\" onclick=\"showWord(event,this)\">passionate</span> about?" },
+  ],
+  custom: [
+    { role: 'system', text: '✨ 自定义场景 · AI 即时生成对话' },
+    { role: 'coach', text: "I'm ready to practice any scenario with you. What would you like to work on today?" },
+  ],
+};
+
+const quickActionsMap = {
+  meeting: ['😰 我不太会说这个', '🔄 换个说法教我', '📝 翻译上一句'],
+  interview: ['💡 给我一个更好的回答', '🔄 换一个问题', '📝 翻译上一句'],
+  smalltalk: ['😅 不知道怎么接话', '💡 教我几个话题', '📝 翻译上一句'],
+  phone: ['🔊 再说一遍慢一点', '😰 我没听清', '📝 翻译上一句'],
+  present: ['💡 帮我组织语言', '😰 我卡壳了', '📝 翻译上一句'],
+  travel: ['😰 对方说什么？', '🔊 慢一点再说', '📝 翻译上一句'],
+  negotiate: ['💡 帮我回这句话', '🤔 教我谈判技巧', '📝 翻译上一句'],
+  dating: ['😅 怎么接这个话题', '💡 教我几个话题', '📝 翻译上一句'],
+  custom: ['😰 帮我用英语说', '🔄 换个话题', '📝 翻译上一句'],
+};
+
+// Notebook
+let notebook = [
+  {
+    sceneId: 'meeting', sceneIcon: '💼', sceneName: '工作周会发言',
+    items: [
+      { s: "Can you update us on your project progress?", words: [
+        { w: 'update', m: '汇报/更新', p: '/ʌpˈdeɪt/', got: true },
+        { w: 'progress', m: '进度', p: '/ˈproʊɡres/', got: false }
+      ], date: '06-24' },
+      { s: "I'd like to address the concerns about the timeline.", words: [
+        { w: 'address', m: '处理/应对', p: '/əˈdres/', got: false },
+        { w: 'concerns', m: '担忧/顾虑', p: '/kənˈsɜːrnz/', got: false },
+        { w: 'timeline', m: '时间线', p: '/ˈtaɪmlaɪn/', got: true }
+      ], date: '06-23' },
+    ]
+  },
+  {
+    sceneId: 'interview', sceneIcon: '🎯', sceneName: '英文面试模拟',
+    items: [
+      { s: "Tell me about a challenging project you've worked on.", words: [
+        { w: 'challenging', m: '有挑战性的', p: '/ˈtʃælɪndʒɪŋ/', got: false },
+        { w: 'approach', m: '方法/思路', p: '/əˈproʊtʃ/', got: false }
+      ], date: '06-22' },
+    ]
+  },
+  {
+    sceneId: 'smalltalk', sceneIcon: '💬', sceneName: '同事闲聊',
+    items: [
+      { s: "How was your weekend? Did you do anything interesting?", words: [
+        { w: 'weekend', m: '周末', p: '/ˈwiːkend/', got: true },
+        { w: 'interesting', m: '有趣的', p: '/ˈɪntrəstɪŋ/', got: true }
+      ], date: '06-21' },
+    ]
+  }
+];
+
+let currentScene = 'meeting';
+let chatMsgs = [];
+let currentWord = null;
+let isRecording = false;
+let notebookMode = 'scene'; // 'scene' or 'recent'
+
+// ==================== RENDER ====================
+function rSceneDeck() {
+  const el = document.getElementById('scene-deck');
+  el.innerHTML = sceneData.map(s => `
+    <div class="scene-card-h" onclick="startScene('${s.id}')">
+      <div class="sc-emoji">${s.emoji}</div>
+      <div class="sc-info">
+        <div class="sc-name">${s.name}</div>
+        <div class="sc-desc">${s.desc}</div>
+        <div class="sc-tags">
+          <span class="sc-tag pain">${s.pain}</span>
+          <span class="sc-tag level">${s.level}</span>
+          <span class="sc-tag time">⏱ ${s.time}</span>
+        </div>
+      </div>
+      <span class="sc-arrow">→</span>
+    </div>
+  `).join('');
+}
+
+function rChat() {
+  const el = document.getElementById('chat-list');
+  el.innerHTML = chatMsgs.map(m => {
+    if (m.role === 'system') return `<div class="msg-row system"><div class="msg-bubble">${m.text}</div></div>`;
+    if (m.role === 'coach') return `<div class="msg-row coach"><div class="msg-bubble">${m.text}</div></div>`;
+    return `<div class="msg-row user"><div class="msg-bubble">${m.text}</div></div>`;
+  }).join('') + `<div style="height:80px;"></div>`;
+  setTimeout(() => { const s = document.getElementById('chat-scroll'); s.scrollTop = s.scrollHeight; }, 50);
+}
+
+function rQuickActions() {
+  const el = document.getElementById('quick-actions');
+  const acts = quickActionsMap[currentScene] || quickActionsMap['custom'];
+  el.innerHTML = acts.map(a => `<span class="qa-chip" onclick="handleQuick('${a}')">${a}</span>`).join('');
+}
+
+function rNotebook(filterId = 'all') {
+  const filters = document.getElementById('nb-filters');
+  const sceneIds = [...new Set(notebook.map(g => g.sceneId))];
+  filters.innerHTML = `<span class="nb-filter ${filterId==='all'?'active':''}" onclick="rNotebook('all')">全部</span>` +
+    sceneIds.map(id => {
+      const g = notebook.find(x => x.sceneId === id);
+      return `<span class="nb-filter ${filterId===id?'active':''}" onclick="rNotebook('${id}')">${g?.sceneIcon || ''} ${g?.sceneName || id}</span>`;
+    }).join('');
+
+  const filtered = filterId === 'all' ? notebook : notebook.filter(g => g.sceneId === filterId);
+  const content = document.getElementById('nb-content');
+
+  if (filtered.length === 0) {
+    content.innerHTML = `<div class="empty-state"><div class="em-icon">📭</div><div class="em-title">还没有错题记录</div><div class="em-desc">在对话中点击<span style="color:var(--gold)">金色虚线的单词</span>，选择"加入错题本"，这里就会出现你的专属复习清单</div></div>`;
+  } else {
+    content.innerHTML = filtered.map((g, gi) => `
+      <div class="nb-group">
+        <div class="nb-group-header open" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('show')">
+          <span class="gb-icon">${g.sceneIcon}</span>
+          <div class="gb-info"><div class="gb-name">${g.sceneName}</div><div class="gb-meta">${g.items.length} 条记录 · ${countWords(g)} 个单词</div></div>
+          <span class="gb-arrow">▶</span>
+        </div>
+        <div class="nb-group-body show">
+          ${g.items.map((item, ii) => `
+            <div class="nb-item">
+              <div class="nb-sentence">"${item.s}"</div>
+              <div class="nb-words">
+                ${item.words.map(w => `
+                  <span class="nb-word-tag ${w.got?'got':'new'}" onclick="toggleGot('${g.sceneId}',${ii},'${w.w}')">
+                    ${w.w}<span class="nb-word-meaning">${w.m}</span>${w.got?' ✓':''}
+                  </span>
+                `).join('')}
+              </div>
+              <div class="nb-review">
+                <button class="nb-review-btn" onclick="reviewItem('${g.sceneId}',${ii})">🔄 复习这句话</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Stats
+  let total = 0, got = 0;
+  const sceneSet = new Set();
+  notebook.forEach(g => { sceneSet.add(g.sceneId); g.items.forEach(i => { total += i.words.length; got += i.words.filter(w=>w.got).length; }); });
+  document.getElementById('nbs-total').textContent = total;
+  document.getElementById('nbs-got').textContent = got;
+  document.getElementById('nbs-scenes').textContent = sceneSet.size;
+}
+
+function countWords(g) { return g.items.reduce((s,i)=>s+i.words.length,0); }
+
+// ==================== ACTIONS ====================
+function startScene(id) {
+  currentScene = id;
+  const sd = sceneData.find(s=>s.id===id) || { name:'自定义场景', time:'?min' };
+  document.getElementById('chat-scene-name').textContent = sd.name;
+  document.getElementById('chat-scene-detail').textContent = `AI Coach · ${sd.level || '自定义'} · 预计${sd.time}`;
+  chatMsgs = JSON.parse(JSON.stringify(preChatMsgs[id] || preChatMsgs['custom']));
+  rChat();
+  rQuickActions();
+  switchTo('chat');
+}
+
+function randomScene() {
+  const others = sceneData.filter(s => s.id !== (currentScene === 'custom' ? 'meeting' : currentScene));
+  const pick = others[Math.floor(Math.random() * others.length)];
+  startScene(pick.id);
+}
+
+function fillFreeInput(text) {
+  document.getElementById('free-scene-input').value = text;
+}
+
+function startCustomScene() {
+  const input = document.getElementById('free-scene-input').value.trim();
+  if (!input) { showToast('请描述你想练习的场景～'); return; }
+  currentScene = 'custom';
+  document.getElementById('chat-scene-name').textContent = input.slice(0, 15) + (input.length > 15 ? '...' : '');
+  document.getElementById('chat-scene-detail').textContent = 'AI 即时生成 · 你的专属场景';
+  chatMsgs = [
+    { role: 'system', text: `✨ 你的场景：${input}` },
+    { role: 'coach', text: `Got it! Let's practice: <em>"${input}"</em>. I'll be your conversation partner. Ready? 😊` },
+  ];
+  rChat();
+  rQuickActions();
+  switchTo('chat');
+  document.getElementById('free-scene-input').value = '';
+}
+
+function sendMsg() {
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  chatMsgs.push({ role: 'user', text });
+  inp.value = '';
+  rChat();
+  // Simulate AI response
+  setTimeout(() => {
+    const replies = {
+      meeting: ["Thanks for the update! Could you elaborate on the <span class=\"tw\" data-word=\"timeline\" data-meaning=\"时间线\" data-ph=\"/ˈtaɪmlaɪn/\" onclick=\"showWord(event,this)\">timeline</span>?", "That sounds great. Does anyone have <span class=\"tw\" data-word=\"concerns\" data-meaning=\"担忧/顾虑\" data-ph=\"/kənˈsɜːrnz/\" onclick=\"showWord(event,this)\">concerns</span>?"],
+      interview: ["Interesting! What was the biggest <span class=\"tw\" data-word=\"obstacle\" data-meaning=\"障碍\" data-ph=\"/ˈɒbstəkl/\" onclick=\"showWord(event,this)\">obstacle</span> you faced?", "How did you <span class=\"tw\" data-word=\"overcome\" data-meaning=\"克服\" data-ph=\"/ˌoʊvərˈkʌm/\" onclick=\"showWord(event,this)\">overcome</span> it?"],
+      smalltalk: ["Nice! Have you seen any good <span class=\"tw\" data-word=\"movies\" data-meaning=\"电影\" data-ph=\"/ˈmuːviz/\" onclick=\"showWord(event,this)\">movies</span> lately?", "Oh cool! I've been meaning to try that too."],
+      phone: ["I see. Let me check the <span class=\"tw\" data-word=\"availability\" data-meaning=\"可用性/空房\" data-ph=\"/əˌveɪləˈbɪləti/\" onclick=\"showWord(event,this)\">availability</span> for you.", "Sure, I can help with that. May I have your <span class=\"tw\" data-word=\"reservation\" data-meaning=\"预订\" data-ph=\"/ˌrezərˈveɪʃn/\" onclick=\"showWord(event,this)\">reservation</span> number?"],
+      present: ["That's a solid point. Could you share some specific <span class=\"tw\" data-word=\"metrics\" data-meaning=\"数据指标\" data-ph=\"/ˈmetrɪks/\" onclick=\"showWord(event,this)\">metrics</span>?", "Great, thanks Jason! Any <span class=\"tw\" data-word=\"questions\" data-meaning=\"问题\" data-ph=\"/ˈkwestʃənz/\" onclick=\"showWord(event,this)\">questions</span> from the team?"],
+      travel: ["I understand. Let me find an <span class=\"tw\" data-word=\"alternative\" data-meaning=\"替代方案\" data-ph=\"/ɔːlˈtɜːrnətɪv/\" onclick=\"showWord(event,this)\">alternative</span> for you.", "No problem. Your new flight is at 8 AM. The <span class=\"tw\" data-word=\"gate\" data-meaning=\"登机口\" data-ph=\"/ɡeɪt/\" onclick=\"showWord(event,this)\">gate</span> number is B12."],
+      negotiate: ["I appreciate your <span class=\"tw\" data-word=\"flexibility\" data-meaning=\"灵活性\" data-ph=\"/ˌfleksəˈbɪləti/\" onclick=\"showWord(event,this)\">flexibility</span>. Can we meet in the middle?", "That's a fair offer. Let me <span class=\"tw\" data-word=\"discuss\" data-meaning=\"讨论\" data-ph=\"/dɪˈskʌs/\" onclick=\"showWord(event,this)\">discuss</span> with my team."],
+      dating: ["That sounds <span class=\"tw\" data-word=\"fascinating\" data-meaning=\"迷人的/有趣的\" data-ph=\"/ˈfæsɪneɪtɪŋ/\" onclick=\"showWord(event,this)\">fascinating</span>! Tell me more!", "No way! I love that too. Have you been doing it <span class=\"tw\" data-word=\"long\" data-meaning=\"很久\" data-ph=\"/lɔːŋ/\" onclick=\"showWord(event,this)\">long</span>?"],
+      custom: ["Interesting! Tell me more about that.", "I see. And how do you feel about it?"],
+    };
+    const pool = replies[currentScene] || replies['custom'];
+    const reply = pool[Math.floor(Math.random() * pool.length)];
+    chatMsgs.push({ role: 'coach', text: reply });
+    rChat();
+  }, 600 + Math.random() * 400);
+}
+
+function handleQuick(action) {
+  if (action.includes('翻译')) {
+    showToast('📝 翻译上一句：正在生成翻译...');
+  } else if (action.includes('教我') || action.includes('帮我')) {
+    chatMsgs.push({ role: 'system', text: `💡 Coach 建议：${action.replace('📝','').replace('💡','')}` });
+    rChat();
+  } else {
+    showToast('💬 ' + action);
+  }
+}
+
+function showWord(e, el) {
+  e.stopPropagation();
+  currentWord = { word: el.dataset.word, meaning: el.dataset.meaning, phonetic: el.dataset.ph || '', sentence: el.closest('.msg-bubble')?.textContent || '', sceneId: currentScene };
+  document.getElementById('sw-word').textContent = currentWord.word;
+  document.getElementById('sw-phonetic').textContent = currentWord.phonetic;
+  document.getElementById('sw-meaning').textContent = currentWord.meaning;
+  document.getElementById('sw-context').innerHTML = `<strong>📌 原文语境</strong><br>"${currentWord.sentence}"`;
+  const saveBtn = document.getElementById('sw-save');
+  if (isInNotebook(currentWord.sceneId, currentWord.word)) {
+    saveBtn.textContent = '✓ 已在错题本';
+    saveBtn.className = 'btn btn-outline';
+    saveBtn.onclick = () => showToast('这个词已经在错题本里了~');
+  } else {
+    saveBtn.textContent = '📖 加入错题本';
+    saveBtn.className = 'btn btn-glow';
+    saveBtn.onclick = saveWord;
+  }
+  document.getElementById('word-sheet').style.display = 'flex';
+}
+
+function closeSheet(e) { if (e.target === document.getElementById('word-sheet')) { document.getElementById('word-sheet').style.display = 'none'; } }
+
+function isInNotebook(sid, w) {
+  const g = notebook.find(x => x.sceneId === sid);
+  return g ? g.items.some(i => i.words.some(ww => ww.w === w)) : false;
+}
+
+function saveWord() {
+  if (!currentWord) return;
+  const { word, meaning, phonetic, sentence, sceneId } = currentWord;
+  if (isInNotebook(sceneId, word)) { showToast('已在错题本中'); return; }
+  let g = notebook.find(x => x.sceneId === sceneId);
+  if (!g) {
+    const sd = sceneData.find(s => s.id === sceneId) || { id: sceneId, emoji: '📝', name: sceneId };
+    g = { sceneId, sceneIcon: sd.emoji, sceneName: sd.name, items: [] };
+    notebook.unshift(g);
+  }
+  let item = g.items.find(i => i.s === sentence);
+  if (item) {
+    item.words.push({ w: word, m: meaning, p: phonetic, got: false });
+  } else {
+    g.items.unshift({ s: sentence, words: [{ w: word, m: meaning, p: phonetic, got: false }], date: new Date().toISOString().split('T')[0] });
+  }
+  document.getElementById('word-sheet').style.display = 'none';
+  currentWord = null;
+  showToast('✅ 已加入「' + (sceneData.find(s=>s.id===sceneId)?.name || sceneId) + '」错题本！');
+}
+
+function toggleGot(sid, ii, w) {
+  const g = notebook.find(x => x.sceneId === sid);
+  if (!g) return;
+  const wd = g.items[ii]?.words.find(x => x.w === w);
+  if (wd) { wd.got = !wd.got; rNotebook(); showToast(wd.got ? '🎉 标记为已掌握！' : '已取消'); }
+}
+
+function reviewItem(sid, ii) { startScene(sid); showToast('🔄 定位到复习句子...'); }
+function toggleNotebookMode() {
+  notebookMode = notebookMode === 'scene' ? 'recent' : 'scene';
+  document.getElementById('nb-mode-btn').textContent = notebookMode === 'scene' ? '📋 按场景' : '🕐 按时间';
+  rNotebook();
+}
+
+function toggleVoice() {
+  isRecording = !isRecording;
+  const fab = document.getElementById('voice-fab');
+  if (isRecording) {
+    fab.classList.add('recording');
+    fab.textContent = '⏹';
+    showToast('🎤 正在聆听...说出你的英文');
+  } else {
+    fab.classList.remove('recording');
+    fab.textContent = '🎤';
+    showToast('✅ 语音识别完成（模拟）');
+  }
+}
+
+function switchTo(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const map = { home: 'scr-home', chat: 'scr-chat', notebook: 'scr-notebook' };
+  document.getElementById(map[screen]).classList.add('active');
+  if (screen === 'notebook') rNotebook();
+}
+
+function goHome() { switchTo('home'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Init
+rSceneDeck();
+rNotebook();
+</script>
+</body>
+</html>

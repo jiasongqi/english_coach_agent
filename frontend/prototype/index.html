@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>English Coach - 翻译错题本原型</title>
+<style>
+  :root {
+    --bg: #F2F2F7;
+    --card: #FFFFFF;
+    --text: #1C1C1E;
+    --text2: #8E8E93;
+    --text3: #C7C7CC;
+    --blue: #007AFF;
+    --blue-light: #EBF3FF;
+    --green: #34C759;
+    --orange: #FF9500;
+    --red: #FF3B30;
+    --separator: #E5E5EA;
+    --coach-bg: #FFFFFF;
+    --user-bg: #007AFF;
+    --user-text: #FFFFFF;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+    --radius-sm: 12px;
+    --radius-md: 18px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+    --bottom-safe: env(safe-area-inset-bottom, 20px);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', sans-serif;
+    background: #E5E5E5;
+    display: flex; justify-content: center; align-items: center;
+    min-height: 100vh; padding: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .phone {
+    width: 390px; height: 844px;
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 0 0 2px #1C1C1E;
+    display: flex; flex-direction: column;
+  }
+  .status-bar {
+    height: 54px; padding: 16px 28px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; font-weight: 600; color: var(--text);
+    background: var(--bg);
+  }
+  .status-bar .time { font-feature-settings: "tnum"; }
+  .status-icons { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+
+  /* Navigation Header */
+  .nav-header {
+    padding: 8px 20px 12px; display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg);
+  }
+  .nav-header h1 { font-size: 28px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+  .nav-header .badge {
+    background: var(--blue); color: white; font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* Content Area */
+  .content-area {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 16px 12px;
+  }
+  .content-area::-webkit-scrollbar { display: none; }
+
+  /* Scene Selector - Horizontal Scroll */
+  .scene-selector {
+    display: flex; gap: 10px; padding: 4px 0 16px;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scene-selector::-webkit-scrollbar { display: none; }
+  .scene-chip {
+    flex-shrink: 0; scroll-snap-align: start;
+    padding: 10px 18px; border-radius: 24px;
+    font-size: 14px; font-weight: 500;
+    background: var(--card); color: var(--text2);
+    border: 1.5px solid transparent;
+    cursor: pointer; transition: all 0.2s;
+    white-space: nowrap; user-select: none;
+    box-shadow: var(--shadow-sm);
+  }
+  .scene-chip.active {
+    background: var(--blue); color: white;
+    font-weight: 600; border-color: var(--blue);
+  }
+
+  /* Chat Messages */
+  .chat-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; }
+  .msg-row { display: flex; flex-direction: column; max-width: 82%; }
+  .msg-row.coach { align-self: flex-start; }
+  .msg-row.user { align-self: flex-end; }
+  .msg-row.system { align-self: center; max-width: 90%; }
+
+  .msg-bubble {
+    padding: 12px 16px; border-radius: 20px;
+    font-size: 15px; line-height: 1.45; position: relative;
+    word-break: break-word;
+  }
+  .coach .msg-bubble {
+    background: var(--card); color: var(--text);
+    border-bottom-left-radius: 6px;
+    box-shadow: var(--shadow-sm);
+  }
+  .user .msg-bubble {
+    background: var(--user-bg); color: var(--user-text);
+    border-bottom-right-radius: 6px;
+  }
+  .system .msg-bubble {
+    background: transparent; color: var(--text2);
+    font-size: 13px; text-align: center; padding: 8px 16px;
+  }
+
+  /* Coach avatar */
+  .coach-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #FF9500, #FF5E3A);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; margin-right: 8px; flex-shrink: 0;
+  }
+  .coach .msg-row-inner { display: flex; align-items: flex-end; }
+
+  /* Translation Underline */
+  .translatable {
+    border-bottom: 2px dashed var(--orange);
+    cursor: pointer; position: relative;
+    transition: background 0.15s;
+  }
+  .translatable:hover, .translatable:active { background: rgba(255,149,0,0.1); border-radius: 2px; }
+  .translatable.translated {
+    border-bottom-color: var(--green);
+    background: rgba(52,199,89,0.08); border-radius: 4px;
+    padding: 0 2px;
+  }
+
+  /* Translation Tooltip */
+  .translation-tooltip {
+    position: absolute; bottom: calc(100% + 10px);
+    left: 50%; transform: translateX(-50%);
+    background: #1C1C1E; color: white;
+    padding: 8px 14px; border-radius: 12px;
+    font-size: 14px; white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    z-index: 100; display: none;
+    pointer-events: auto;
+  }
+  .translation-tooltip::after {
+    content: ''; position: absolute; top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent; border-top-color: #1C1C1E;
+  }
+  .translation-tooltip.show { display: block; }
+
+  /* Word Detail Card (when tapped) */
+  .word-detail-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.35); z-index: 200;
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .word-detail-card {
+    background: var(--card); border-radius: 24px 24px 0 0;
+    width: 100%; max-width: 390px; padding: 24px 20px 36px;
+    animation: slideUp 0.3s ease;
+    box-shadow: 0 -4px 24px rgba(0,0,0,0.12);
+  }
+  .word-detail-card .handle {
+    width: 36px; height: 5px; background: var(--text3);
+    border-radius: 3px; margin: 0 auto 20px;
+  }
+  .word-detail-card .word { font-size: 24px; font-weight: 700; color: var(--text); }
+  .word-detail-card .pronounce { font-size: 16px; color: var(--text2); margin: 4px 0 8px; }
+  .word-detail-card .meaning { font-size: 16px; color: var(--text); line-height: 1.5; }
+  .word-detail-card .sentence-context {
+    margin-top: 16px; padding: 14px; background: var(--bg);
+    border-radius: var(--radius-md); font-size: 14px; color: var(--text2);
+    line-height: 1.5;
+  }
+  .word-detail-card .sentence-context strong { color: var(--text); font-weight: 600; }
+  .word-detail-card .actions { display: flex; gap: 12px; margin-top: 20px; }
+  .btn {
+    flex: 1; padding: 14px; border-radius: var(--radius-md);
+    font-size: 15px; font-weight: 600; border: none; cursor: pointer;
+    transition: all 0.15s; display: flex; align-items: center; justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:active { background: #0066D6; }
+  .btn-secondary { background: var(--bg); color: var(--blue); }
+  .btn-secondary:active { background: #E5E5EA; }
+  .btn-saved {
+    background: var(--green); color: white;
+    pointer-events: none; opacity: 0.7;
+  }
+
+  /* Choice Options */
+  .choice-panel {
+    display: flex; flex-direction: column; gap: 8px; padding: 8px 0;
+  }
+  .choice-btn {
+    padding: 14px 18px; background: var(--card); border: 1.5px solid var(--separator);
+    border-radius: var(--radius-md); font-size: 15px; color: var(--text);
+    cursor: pointer; transition: all 0.15s; text-align: left;
+    box-shadow: var(--shadow-sm);
+  }
+  .choice-btn:active { background: var(--blue-light); border-color: var(--blue); }
+  .choice-btn .label { font-weight: 700; color: var(--blue); margin-right: 6px; }
+
+  /* Input Bar */
+  .input-bar {
+    padding: 10px 16px calc(10px + var(--bottom-safe));
+    background: var(--bg); border-top: 1px solid var(--separator);
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .input-bar textarea {
+    flex: 1; padding: 12px 16px; border-radius: 22px;
+    border: 1.5px solid var(--separator); background: var(--card);
+    font-size: 15px; font-family: inherit; resize: none;
+    max-height: 100px; outline: none; line-height: 1.3;
+    transition: border-color 0.2s;
+  }
+  .input-bar textarea:focus { border-color: var(--blue); }
+  .send-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--blue); color: white; border: none;
+    font-size: 18px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .send-btn:active { background: #0066D6; transform: scale(0.95); }
+  .send-btn:disabled { background: var(--text3); cursor: default; }
+
+  /* Bottom Tab Bar */
+  .tab-bar {
+    display: flex; padding: 8px 16px calc(8px + var(--bottom-safe));
+    background: var(--bg); border-top: 1px solid var(--separator);
+    gap: 4px;
+  }
+  .tab-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 4px; padding: 6px 0; border-radius: 12px;
+    cursor: pointer; transition: all 0.15s;
+    font-size: 10px; font-weight: 500; color: var(--text2);
+    border: none; background: none;
+  }
+  .tab-item .tab-icon { font-size: 22px; transition: transform 0.2s; }
+  .tab-item.active { color: var(--blue); }
+  .tab-item.active .tab-icon { transform: scale(1.1); }
+  .tab-badge {
+    position: absolute; top: 2px; right: calc(50% - 18px);
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--red); color: white; font-size: 11px;
+    font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ===================== */
+  /* NOTEBOOK PAGE */
+  /* ===================== */
+  .notebook-header {
+    padding: 8px 20px 16px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .notebook-header h2 { font-size: 28px; font-weight: 700; }
+  .filter-btn {
+    padding: 8px 16px; background: var(--card); border-radius: 20px;
+    font-size: 14px; color: var(--text2); border: none; cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+  .filter-btn.active { background: var(--blue); color: white; }
+
+  .notebook-stats {
+    display: flex; gap: 10px; padding: 0 4px 16px; overflow-x: auto;
+  }
+  .stat-card {
+    flex: 1; min-width: 100px; background: var(--card);
+    border-radius: var(--radius-md); padding: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .stat-card .stat-value { font-size: 24px; font-weight: 700; color: var(--text); }
+  .stat-card .stat-label { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  .notebook-scene-group {
+    background: var(--card); border-radius: var(--radius-lg);
+    margin-bottom: 12px; overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .notebook-scene-header {
+    padding: 16px; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer; user-select: none;
+  }
+  .notebook-scene-header .scene-icon { font-size: 28px; }
+  .notebook-scene-header .scene-info { flex: 1; margin-left: 12px; }
+  .notebook-scene-header .scene-name { font-size: 16px; font-weight: 600; color: var(--text); }
+  .notebook-scene-header .scene-count { font-size: 13px; color: var(--text2); }
+  .notebook-scene-header .expand-icon {
+    font-size: 14px; color: var(--text2); transition: transform 0.3s;
+  }
+  .notebook-scene-header.expanded .expand-icon { transform: rotate(90deg); }
+
+  .notebook-scene-body { display: none; padding: 0 16px 16px; }
+  .notebook-scene-body.show { display: block; }
+
+  .mistake-item {
+    padding: 14px; background: var(--bg); border-radius: var(--radius-md);
+    margin-bottom: 10px; position: relative;
+  }
+  .mistake-item .original-sentence {
+    font-size: 15px; color: var(--text); line-height: 1.5;
+    margin-bottom: 8px; font-style: italic;
+  }
+  .mistake-item .word-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .word-tag {
+    padding: 5px 10px; background: rgba(255,149,0,0.12);
+    border-radius: 12px; font-size: 13px; color: var(--orange);
+    font-weight: 500; display: flex; align-items: center; gap: 4px;
+  }
+  .word-tag .word-meaning { color: var(--text2); font-weight: 400; font-size: 12px; }
+  .word-tag.mastered { background: rgba(52,199,89,0.12); color: var(--green); }
+  .word-tag.mastered .word-meaning { color: var(--green); opacity: 0.7; }
+  .mistake-item .review-btn {
+    margin-top: 10px; padding: 8px 16px; border-radius: 16px;
+    background: var(--blue); color: white; font-size: 13px; font-weight: 600;
+    border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .mistake-item .review-btn:active { background: #0066D6; }
+
+  /* ===================== */
+  /* SCENE CARDS (Home) */
+  /* ===================== */
+  .scene-card {
+    background: var(--card); border-radius: var(--radius-lg);
+    padding: 20px; margin-bottom: 12px;
+    display: flex; gap: 16px; align-items: center;
+    box-shadow: var(--shadow-sm); cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .scene-card:active { transform: scale(0.98); }
+  .scene-card .scene-emoji {
+    font-size: 36px; width: 56px; height: 56px;
+    background: var(--bg); border-radius: var(--radius-md);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .scene-card .scene-detail { flex: 1; }
+  .scene-card .scene-title { font-size: 17px; font-weight: 600; color: var(--text); }
+  .scene-card .scene-desc { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .scene-card .scene-progress-bar {
+    height: 4px; background: var(--separator); border-radius: 2px; margin-top: 10px;
+  }
+  .scene-card .scene-progress-fill {
+    height: 100%; background: var(--blue); border-radius: 2px; transition: width 0.5s;
+  }
+  .scene-card .scene-badge {
+    position: absolute; top: 16px; right: 16px;
+    background: var(--orange); color: white; font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 12px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    background: #1C1C1E; color: white; padding: 12px 24px;
+    border-radius: 24px; font-size: 14px; font-weight: 500;
+    z-index: 300; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .toast.show { opacity: 1; }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center; padding: 60px 40px; color: var(--text2);
+  }
+  .empty-state .empty-icon { font-size: 56px; margin-bottom: 16px; }
+  .empty-state .empty-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+  .empty-state .empty-desc { font-size: 14px; line-height: 1.5; }
+
+  /* Screen Switching */
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <span class="status-icons">
+      <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="2.5" height="4" rx="0.5" fill="#1C1C1E"/><rect x="4" y="5.5" width="2.5" height="5.5" rx="0.5" fill="#1C1C1E"/><rect x="8" y="3" width="2.5" height="8" rx="0.5" fill="#1C1C1E"/><rect x="12" y="0" width="2.5" height="11" rx="0.5" fill="#1C1C1E"/></svg>
+      <span style="font-size:12px;margin-left:2px;">5G</span>
+      <svg width="24" height="12" viewBox="0 0 24 12"><rect x="0" y="0" width="21" height="11" rx="2.5" stroke="#1C1C1E" stroke-width="1" fill="none"/><rect x="2" y="2" width="15" height="7" rx="1" fill="#1C1C1E"/><rect x="22" y="3" width="1.5" height="5" rx="0.75" fill="#1C1C1E"/></svg>
+    </span>
+  </div>
+
+  <!-- ==================== SCREEN 1: CHAT ==================== -->
+  <div class="screen active" id="screen-chat">
+    <div class="nav-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="coach-avatar">👩‍🏫</div>
+        <div>
+          <h1 style="font-size:18px;">Coach Tina</h1>
+          <span style="font-size:12px;color:var(--green);">● 在线</span>
+        </div>
+      </div>
+      <button class="badge" style="border:none;cursor:pointer;font-size:11px;" onclick="switchScreen('home')">L2</button>
+    </div>
+
+    <div class="content-area" id="chat-area">
+      <div class="scene-selector" id="scene-selector">
+        <div class="scene-chip active" data-scene="restaurant">🍔 餐厅点餐</div>
+        <div class="scene-chip" data-scene="coffee">☕ 咖啡店</div>
+        <div class="scene-chip" data-scene="supermarket">🛒 超市购物</div>
+        <div class="scene-chip" data-scene="intro">👋 自我介绍</div>
+      </div>
+
+      <div class="chat-list" id="chat-list">
+        <!-- Messages rendered by JS -->
+      </div>
+    </div>
+
+    <!-- Choice Panel -->
+    <div class="choice-panel" id="choice-panel" style="padding:8px 16px;"></div>
+
+    <!-- Input Bar -->
+    <div class="input-bar">
+      <textarea id="msg-input" placeholder="输入你的英文回答..." rows="1"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">↑</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: NOTEBOOK ==================== -->
+  <div class="screen" id="screen-notebook">
+    <div class="notebook-header">
+      <h2>错题本</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="filter-btn active" onclick="filterNotebook('all', this)">全部</button>
+        <button class="filter-btn" onclick="filterNotebook('restaurant', this)">🍔 餐厅</button>
+        <button class="filter-btn" onclick="filterNotebook('coffee', this)">☕ 咖啡</button>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <div class="notebook-stats">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">总收集词句</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-mastered" style="color:var(--green)">0</div>
+          <div class="stat-label">已掌握</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-scenes" style="color:var(--blue)">0</div>
+          <div class="stat-label">覆盖场景</div>
+        </div>
+      </div>
+      <div id="notebook-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: HOME (Scene Selection) ==================== -->
+  <div class="screen" id="screen-home">
+    <div class="nav-header">
+      <h1>场景练习</h1>
+      <span class="badge" style="font-size:12px;">🔥 连续 7 天</span>
+    </div>
+    <div class="content-area">
+      <div id="home-scene-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM TAB BAR ==================== -->
+  <div class="tab-bar" id="bottom-tab-bar">
+    <button class="tab-item active" data-screen="chat" onclick="switchScreen('chat')">
+      <span class="tab-icon">💬</span> 对话
+    </button>
+    <button class="tab-item" data-screen="notebook" onclick="switchScreen('notebook')" style="position:relative;">
+      <span class="tab-icon">📖</span> 错题本
+      <span class="tab-badge" id="notebook-badge" style="display:none;">0</span>
+    </button>
+    <button class="tab-item" data-screen="home" onclick="switchScreen('home')">
+      <span class="tab-icon">🏠</span> 场景
+    </button>
+    <button class="tab-item" data-screen="progress" onclick="showToast('进度页面 - 可后续开发')">
+      <span class="tab-icon">📊</span> 进度
+    </button>
+  </div>
+
+  <!-- ==================== WORD DETAIL OVERLAY ==================== -->
+  <div class="word-detail-overlay" id="word-overlay" style="display:none;" onclick="closeWordDetail(event)">
+    <div class="word-detail-card" id="word-detail-card" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <div class="word" id="wd-word">hamburger</div>
+      <div class="pronounce" id="wd-pronounce">/ˈhæmbɜːrɡər/</div>
+      <div class="meaning" id="wd-meaning">n. 汉堡包</div>
+      <div class="sentence-context" id="wd-sentence"></div>
+      <div class="actions">
+        <button class="btn btn-secondary" id="wd-tts-btn">🔊 听发音</button>
+        <button class="btn btn-primary" id="wd-save-btn" onclick="saveToNotebook()">📖 加入错题本</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const scenes = [
+  { id: 'restaurant', icon: '🍔', name: '餐厅点餐', desc: '练习点餐、询问菜品、结账', level: 'L1-L2', progress: 60, badge: null },
+  { id: 'coffee', icon: '☕', name: '咖啡店', desc: '点咖啡、描述口味、付款', level: 'L1-L2', progress: 35, badge: null },
+  { id: 'supermarket', icon: '🛒', name: '超市购物', desc: '问价格、找商品、结账', level: 'L1-L3', progress: 15, badge: 'NEW' },
+  { id: 'intro', icon: '👋', name: '自我介绍', desc: '介绍姓名、职业、爱好', level: 'L1-L2', progress: 80, badge: null },
+];
+
+// Initial messages for restaurant scene
+const initialMessages = [
+  { role: 'system', text: '— 场景：餐厅点餐 · Level 2 —' },
+  { role: 'coach', text: 'Hello! Welcome to our restaurant. Can I help you? 👋\n<span class="translatable" data-word="welcome" data-meaning="欢迎" data-pronounce="/ˈwelkəm/" onclick="showWordDetail(event, this)">welcome</span> 和 <span class="translatable" data-word="restaurant" data-meaning="餐厅" data-pronounce="/ˈrestrɒnt/" onclick="showWordDetail(event, this)">restaurant</span> 是餐厅对话中两个很常用的词哦！' },
+  { role: 'user', text: 'Yes, I\'d like a <span class="translatable" data-word="hamburger" data-meaning="汉堡包" data-pronounce="/ˈhæmbɜːrɡər/" onclick="showWordDetail(event, this)">hamburger</span>, please.' },
+  { role: 'coach', text: 'Great choice! 🍔 Would you like anything to <span class="translatable" data-word="drink" data-meaning="喝；饮料" data-pronounce="/drɪŋk/" onclick="showWordDetail(event, this)">drink</span>?' },
+  { role: 'user', text: 'I\'d like a <span class="translatable" data-word="cola" data-meaning="可乐" data-pronounce="/ˈkoʊlə/" onclick="showWordDetail(event, this)">cola</span>, please.' },
+  { role: 'coach', text: 'Sure! So that\'s one hamburger and one cola. Your <span class="translatable" data-word="total" data-meaning="总计；总共" data-pronounce="/ˈtoʊtl/" onclick="showWordDetail(event, this)">total</span> is $12.50. 💰' },
+  { role: 'system', text: '💡 提示：点击橙色虚线下划线的单词，查看翻译并加入错题本' },
+];
+
+// Notebook data
+let notebookData = [
+  {
+    sceneId: 'restaurant', sceneIcon: '🍔', sceneName: '餐厅点餐',
+    items: [
+      {
+        sentence: "I'd like a hamburger, please.",
+        words: [
+          { word: 'hamburger', meaning: '汉堡包', pronounce: '/ˈhæmbɜːrɡər/', mastered: false },
+        ],
+        date: '2026-06-24'
+      },
+      {
+        sentence: "Would you like anything to drink?",
+        words: [
+          { word: 'drink', meaning: '喝；饮料', pronounce: '/drɪŋk/', mastered: true },
+        ],
+        date: '2026-06-23'
+      },
+      {
+        sentence: "Your total is $12.50.",
+        words: [
+          { word: 'total', meaning: '总计；总共', pronounce: '/ˈtoʊtl/', mastered: false },
+        ],
+        date: '2026-06-22'
+      }
+    ]
+  },
+  {
+    sceneId: 'coffee', sceneIcon: '☕', sceneName: '咖啡店',
+    items: [
+      {
+        sentence: "I'd like a medium latte, please.",
+        words: [
+          { word: 'medium', meaning: '中杯', pronounce: '/ˈmiːdiəm/', mastered: false },
+          { word: 'latte', meaning: '拿铁咖啡', pronounce: '/ˈlɑːteɪ/', mastered: false },
+        ],
+        date: '2026-06-21'
+      }
+    ]
+  }
+];
+
+let currentScene = 'restaurant';
+let currentWordDetail = null;
+let messages = JSON.parse(JSON.stringify(initialMessages));
+
+// ==================== RENDER FUNCTIONS ====================
+function renderMessages() {
+  const container = document.getElementById('chat-list');
+  container.innerHTML = messages.map(msg => {
+    if (msg.role === 'system') {
+      return `<div class="msg-row system"><div class="msg-bubble">${msg.text}</div></div>`;
+    }
+    if (msg.role === 'coach') {
+      return `<div class="msg-row coach"><div class="msg-row-inner"><div class="coach-avatar">👩‍🏫</div><div class="msg-bubble">${msg.text}</div></div></div>`;
+    }
+    return `<div class="msg-row user"><div class="msg-bubble">${msg.text}</div></div>`;
+  }).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+function renderSceneSelector() {
+  const container = document.getElementById('scene-selector');
+  container.innerHTML = scenes.map(s =>
+    `<div class="scene-chip ${s.id === currentScene ? 'active' : ''}" data-scene="${s.id}" onclick="switchScene('${s.id}')">${s.icon} ${s.name}</div>`
+  ).join('');
+}
+
+function renderHomeScenes() {
+  const container = document.getElementById('home-scene-list');
+  container.innerHTML = scenes.map(s => `
+    <div class="scene-card" onclick="switchScene('${s.id}'); switchScreen('chat');">
+      <div class="scene-emoji">${s.icon}</div>
+      <div class="scene-detail">
+        <div class="scene-title">${s.name}</div>
+        <div class="scene-desc">${s.desc} · ${s.level}</div>
+        <div class="scene-progress-bar">
+          <div class="scene-progress-fill" style="width:${s.progress}%"></div>
+        </div>
+      </div>
+      ${s.badge ? `<div class="scene-badge">${s.badge}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function renderNotebook(filterScene = 'all') {
+  const container = document.getElementById('notebook-list');
+  let filtered = filterScene === 'all' ? notebookData : notebookData.filter(g => g.sceneId === filterScene);
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">还没有错题记录</div>
+        <div class="empty-desc">在对话中点击橙色虚线的单词，选择"加入错题本"即可开始积累</div>
+      </div>`;
+  } else {
+    container.innerHTML = filtered.map(group => `
+      <div class="notebook-scene-group">
+        <div class="notebook-scene-header expanded" onclick="toggleNotebookGroup(this)">
+          <span class="scene-icon">${group.sceneIcon}</span>
+          <div class="scene-info">
+            <div class="scene-name">${group.sceneName}</div>
+            <div class="scene-count">${group.items.length} 条记录 · ${countWords(group)} 个单词</div>
+          </div>
+          <span class="expand-icon">▶</span>
+        </div>
+        <div class="notebook-scene-body show">
+          ${group.items.map((item, idx) => `
+            <div class="mistake-item">
+              <div class="original-sentence">"${item.sentence}"</div>
+              <div class="word-tags">
+                ${item.words.map(w => `
+                  <span class="word-tag ${w.mastered ? 'mastered' : ''}" onclick="toggleMastered('${group.sceneId}', ${idx}, '${w.word}')">
+                    ${w.word}
+                    <span class="word-meaning">${w.meaning}</span>
+                    ${w.mastered ? ' ✓' : ''}
+                  </span>
+                `).join('')}
+              </div>
+              <button class="review-btn" onclick="reviewSentence('${group.sceneId}', ${idx})">🔄 复习此句</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+  updateNotebookStats();
+}
+
+function countWords(group) {
+  return group.items.reduce((sum, item) => sum + item.words.length, 0);
+}
+
+function updateNotebookStats() {
+  let totalWords = 0, masteredWords = 0;
+  const sceneSet = new Set();
+  notebookData.forEach(g => {
+    sceneSet.add(g.sceneId);
+    g.items.forEach(item => {
+      totalWords += item.words.length;
+      masteredWords += item.words.filter(w => w.mastered).length;
+    });
+  });
+  document.getElementById('stat-total').textContent = totalWords;
+  document.getElementById('stat-mastered').textContent = masteredWords;
+  document.getElementById('stat-scenes').textContent = sceneSet.size;
+  const badge = document.getElementById('notebook-badge');
+  if (totalWords > 0) {
+    badge.style.display = 'flex';
+    badge.textContent = totalWords;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+// ==================== INTERACTIONS ====================
+function switchScene(sceneId) {
+  currentScene = sceneId;
+  renderSceneSelector();
+  // Simulate scene change
+  messages = [
+    { role: 'system', text: `— 切换至：${scenes.find(s=>s.id===sceneId)?.name || sceneId} —` },
+    { role: 'coach', text: `Welcome to the ${scenes.find(s=>s.id===sceneId)?.name || sceneId} scene! Ready to practice? 😊` },
+  ];
+  renderMessages();
+  document.getElementById('choice-panel').innerHTML = '';
+}
+
+function showWordDetail(event, el) {
+  event.stopPropagation();
+  const word = el.dataset.word;
+  const meaning = el.dataset.meaning;
+  const pronounce = el.dataset.pronounce || '';
+  const sentence = el.closest('.msg-bubble')?.textContent || '';
+
+  currentWordDetail = { word, meaning, pronounce, sentence, sceneId: currentScene };
+
+  document.getElementById('wd-word').textContent = word;
+  document.getElementById('wd-pronounce').textContent = pronounce;
+  document.getElementById('wd-meaning').textContent = meaning;
+  document.getElementById('wd-sentence').innerHTML = `<strong>原文语境：</strong>"${sentence}"`;
+
+  const saveBtn = document.getElementById('wd-save-btn');
+  const alreadySaved = isWordSaved(currentScene, word);
+  if (alreadySaved) {
+    saveBtn.textContent = '✓ 已加入错题本';
+    saveBtn.className = 'btn btn-saved';
+    saveBtn.onclick = null;
+  } else {
+    saveBtn.textContent = '📖 加入错题本';
+    saveBtn.className = 'btn btn-primary';
+    saveBtn.onclick = saveToNotebook;
+  }
+
+  document.getElementById('word-overlay').style.display = 'flex';
+  document.getElementById('wd-tts-btn').onclick = () => {
+    showToast('🔊 播放发音: ' + word);
+  };
+}
+
+function closeWordDetail(event) {
+  if (event.target === document.getElementById('word-overlay')) {
+    document.getElementById('word-overlay').style.display = 'none';
+    currentWordDetail = null;
+  }
+}
+
+function isWordSaved(sceneId, word) {
+  const group = notebookData.find(g => g.sceneId === sceneId);
+  if (!group) return false;
+  return group.items.some(item => item.words.some(w => w.word === word));
+}
+
+function saveToNotebook() {
+  if (!currentWordDetail) return;
+  const { word, meaning, pronounce, sentence, sceneId } = currentWordDetail;
+
+  // Check duplicate
+  if (isWordSaved(sceneId, word)) {
+    showToast('这个词已经在错题本里了~');
+    return;
+  }
+
+  let group = notebookData.find(g => g.sceneId === sceneId);
+  if (!group) {
+    const scene = scenes.find(s => s.id === sceneId) || { id: sceneId, icon: '📝', name: sceneId };
+    group = { sceneId, sceneIcon: scene.icon, sceneName: scene.name, items: [] };
+    notebookData.unshift(group);
+  }
+
+  // Check if sentence already exists
+  let sentenceItem = group.items.find(item => item.sentence === sentence);
+  if (sentenceItem) {
+    sentenceItem.words.push({ word, meaning, pronounce, mastered: false });
+  } else {
+    group.items.unshift({
+      sentence,
+      words: [{ word, meaning, pronounce, mastered: false }],
+      date: new Date().toISOString().split('T')[0]
+    });
+  }
+
+  document.getElementById('word-overlay').style.display = 'none';
+  currentWordDetail = null;
+  showToast('✅ 已加入「' + (scenes.find(s=>s.id===sceneId)?.name || sceneId) + '」错题本！');
+  updateNotebookStats();
+  if (document.getElementById('screen-notebook').classList.contains('active')) {
+    renderNotebook();
+  }
+}
+
+function toggleMastered(sceneId, itemIdx, word) {
+  const group = notebookData.find(g => g.sceneId === sceneId);
+  if (!group) return;
+  const w = group.items[itemIdx]?.words.find(w => w.word === word);
+  if (w) {
+    w.mastered = !w.mastered;
+    renderNotebook(document.querySelector('.filter-btn.active')?.dataset.filter || 'all');
+    showToast(w.mastered ? '🎉 标记为已掌握！' : '已取消掌握标记');
+  }
+}
+
+function toggleNotebookGroup(header) {
+  header.classList.toggle('expanded');
+  const body = header.nextElementSibling;
+  body.classList.toggle('show');
+}
+
+function reviewSentence(sceneId, idx) {
+  switchScene(sceneId);
+  switchScreen('chat');
+  const group = notebookData.find(g => g.sceneId === sceneId);
+  if (group && group.items[idx]) {
+    messages = [
+      { role: 'system', text: `— 复习模式：${group.sceneName} —` },
+      { role: 'coach', text: `Let's review! Repeat after me: <em>"${group.items[idx].sentence}"</em> 🔄` },
+    ];
+    renderMessages();
+  }
+}
+
+function filterNotebook(scene, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  btn.dataset.filter = scene;
+  renderNotebook(scene);
+}
+
+function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  messages.push({ role: 'user', text: text });
+  input.value = '';
+  renderMessages();
+
+  // Simulate coach response
+  setTimeout(() => {
+    const responses = {
+      restaurant: [
+        "Excellent! Your pronunciation is improving! 🎉 Would you like any <span class=\"translatable\" data-word=\"dessert\" data-meaning=\"甜点\" data-pronounce=\"/dɪˈzɜːrt/\" onclick=\"showWordDetail(event, this)\">dessert</span>?",
+        "Well done! Here's your hamburger. 🍔 <span class=\"translatable\" data-word=\"Enjoy\" data-meaning=\"享受；请享用\" data-pronounce=\"/ɪnˈdʒɔɪ/\" onclick=\"showWordDetail(event, this)\">Enjoy</span> your meal!",
+      ],
+      coffee: ["Great! Your <span class=\"translatable\" data-word=\"latte\" data-meaning=\"拿铁咖啡\" data-pronounce=\"/ˈlɑːteɪ/\" onclick=\"showWordDetail(event, this)\">latte</span> will be ready soon! ☕"],
+      supermarket: ["Good! The <span class=\"translatable\" data-word=\"price\" data-meaning=\"价格\" data-pronounce=\"/praɪs/\" onclick=\"showWordDetail(event, this)\">price</span> is ¥15. Do you need a bag? 🛍️"],
+      intro: ["Nice to meet you! Tell me more about your <span class=\"translatable\" data-word=\"hobbies\" data-meaning=\"爱好\" data-pronounce=\"/ˈhɒbiz/\" onclick=\"showWordDetail(event, this)\">hobbies</span>! 😊"],
+    };
+    const pool = responses[currentScene] || responses.restaurant;
+    const reply = pool[Math.floor(Math.random() * pool.length)];
+    messages.push({ role: 'coach', text: reply });
+    renderMessages();
+  }, 800);
+}
+
+document.getElementById('msg-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+function switchScreen(screenName) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+
+  const screenMap = { chat: 'screen-chat', notebook: 'screen-notebook', home: 'screen-home' };
+  const target = screenMap[screenName];
+  if (target) document.getElementById(target).classList.add('active');
+
+  const tabMap = { chat: 'chat', notebook: 'notebook', home: 'home' };
+  document.querySelectorAll('.tab-item').forEach(t => {
+    if (t.dataset.screen === screenName) t.classList.add('active');
+  });
+
+  if (screenName === 'notebook') renderNotebook();
+  if (screenName === 'home') renderHomeScenes();
+
+  // Show/hide bottom tab bar
+  const tabBar = document.getElementById('bottom-tab-bar');
+  tabBar.style.display = 'flex';
+
+  // Show/hide input bar (only on chat)
+  document.querySelector('.input-bar').style.display = screenName === 'chat' ? 'flex' : 'none';
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+// ==================== INIT ====================
+renderMessages();
+renderSceneSelector();
+renderHomeScenes();
+updateNotebookStats();
+</script>
+</body>
+</html>

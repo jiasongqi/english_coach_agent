@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>SpeakUp V5 — 随机匹配·评分鼓励·沉浸场景</title>
+<style>
+:root {
+  --bg:#0D0D1A;--bg2:#15152B;--bg3:#1C1C3A;--bg4:#242450;
+  --border:rgba(255,255,255,.07);--text:#FFF;--t2:#8A8AAA;--t3:#505070;
+  --accent:#6C5CE7;--accent2:#A78BFA;--gold:#FFD93D;--gold2:#FFE066;
+  --coral:#FF6B6B;--green:#00D2A0;--green2:#00F5B4;--sky:#48DBFB;
+  --radius:20px;--r2:14px;--r3:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',sans-serif;
+  background:#0A0A14;display:flex;justify-content:center;align-items:center;
+  min-height:100vh;padding:20px;-webkit-font-smoothing:antialiased;user-select:none;
+}
+.phone{
+  width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;
+  box-shadow:0 0 0 2px rgba(255,255,255,.05),0 30px 80px rgba(0,0,0,.5);
+  display:flex;flex-direction:column;
+}
+.screen{display:none;flex-direction:column;flex:1;position:relative;}
+.screen.on{display:flex;}
+.status{height:54px;padding:16px 26px 0;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:var(--text);}
+.sc{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 18px 12px;}
+.sc::-webkit-scrollbar{display:none;}
+
+/* ===== CELEBRATION ===== */
+.celebrate{position:fixed;top:0;left:0;right:0;bottom:0;z-index:200;pointer-events:none;display:none;}
+.celebrate.show{display:block;}
+.particle{position:absolute;width:10px;height:10px;border-radius:50%;animation:particleFall 1.2s ease-out forwards;}
+@keyframes particleFall{0%{transform:translateY(0) scale(1);opacity:1}100%{transform:translateY(500px) scale(0);opacity:0}}
+.celeb-text{position:absolute;top:35%;left:50%;transform:translate(-50%,-50%);font-size:42px;font-weight:900;animation:celebPop .6s ease-out;text-align:center;line-height:1.2;}
+@keyframes celebPop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}50%{transform:translate(-50%,-50%) scale(1.2);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+
+/* ===== XP POP ===== */
+.xp-pop{position:fixed;z-index:150;pointer-events:none;font-size:18px;font-weight:700;color:var(--gold);animation:xpFloat 1s ease-out forwards;}
+@keyframes xpFloat{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-100px);opacity:0}}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:20px;font-size:13px;font-weight:600;z-index:180;opacity:0;transition:opacity .3s;pointer-events:none;background:var(--bg2);color:var(--text);border:1px solid var(--border);box-shadow:0 10px 40px rgba(0,0,0,.4);}
+.toast.show{opacity:1;}
+
+/* ===== HOME ===== */
+.greet{padding:4px 0 6px;display:flex;align-items:center;gap:12px;}
+.greet .avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--coral));display:flex;align-items:center;justify-content:center;font-size:22px;}
+.greet h2{font-size:22px;font-weight:700;color:var(--text);}
+.greet h2 em{font-style:normal;background:linear-gradient(135deg,var(--accent2),var(--sky));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+
+.streak-bar{background:linear-gradient(135deg,rgba(255,107,107,.15),rgba(255,149,0,.1));border-radius:var(--r2);padding:14px 16px;margin:6px 0 12px;display:flex;align-items:center;gap:12px;border:1px solid rgba(255,107,107,.2);}
+.streak-flame{font-size:36px;animation:flameBounce .8s ease infinite alternate;}
+@keyframes flameBounce{from{transform:scale(1)}to{transform:scale(1.15)}}
+.streak-info{flex:1;}.streak-info .days{font-size:18px;font-weight:700;color:var(--coral);}.streak-info .sub{font-size:11px;color:var(--t3);margin-top:1px;}
+.streak-freeze{background:rgba(72,219,251,.15);padding:6px 12px;border-radius:12px;font-size:11px;color:var(--sky);cursor:pointer;border:none;}
+
+/* ===== RANDOM MATCH — MASSIVE ===== */
+.random-section{margin:10px 0 14px;position:relative;}
+.random-hero{
+  background:linear-gradient(135deg,rgba(108,92,231,.25),rgba(255,107,107,.18),rgba(255,217,61,.1));
+  border-radius:var(--radius);padding:24px 20px;cursor:pointer;position:relative;overflow:hidden;
+  border:2px solid rgba(108,92,231,.4);transition:all .3s;
+  animation:heroGlow 2.5s ease-in-out infinite;
+}
+@keyframes heroGlow{0%,100%{box-shadow:0 0 30px rgba(108,92,231,.15),inset 0 0 30px rgba(108,92,231,.05)}50%{box-shadow:0 0 60px rgba(108,92,231,.35),inset 0 0 60px rgba(108,92,231,.12)}}
+.random-hero:active{transform:scale(.97);}
+.random-hero .rh-bg-orb{
+  position:absolute;width:120px;height:120px;border-radius:50%;filter:blur(50px);opacity:.35;
+}
+.random-hero .rh-bg-orb:nth-child(1){top:-30px;right:-20px;background:var(--accent);animation:orbFloat 4s ease-in-out infinite;}
+.random-hero .rh-bg-orb:nth-child(2){bottom:-40px;left:-10px;background:var(--coral);animation:orbFloat 4s ease-in-out infinite 2s;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0)}50%{transform:translate(15px,-15px)}}
+.random-hero .rh-dice-area{
+  position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;
+}
+.random-hero .rh-dice{
+  font-size:52px;animation:rhBounce .5s ease infinite alternate;filter:drop-shadow(0 0 15px rgba(108,92,231,.5));
+}
+@keyframes rhBounce{from{transform:translateY(0) rotate(-8deg) scale(1)}to{transform:translateY(-12px) rotate(8deg) scale(1.1)}}
+.random-hero .rh-title{font-size:22px;font-weight:800;color:var(--text);text-align:center;position:relative;z-index:2;}
+.random-hero .rh-sub{font-size:13px;color:var(--accent2);text-align:center;margin-top:8px;position:relative;z-index:2;line-height:1.5;}
+.random-hero .rh-cta{
+  position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;margin:14px auto 0;
+  padding:10px 24px;border-radius:22px;background:linear-gradient(135deg,var(--accent),#8B5CF6);
+  color:white;font-size:14px;font-weight:700;box-shadow:0 8px 30px rgba(108,92,231,.4);
+  animation:ctaPulse 1.5s ease-in-out infinite;
+}
+@keyframes ctaPulse{0%,100%{box-shadow:0 8px 30px rgba(108,92,231,.4)}50%{box-shadow:0 8px 50px rgba(108,92,231,.7)}}
+.random-hero .rh-sparkle{position:absolute;font-size:20px;animation:sparkle 1.5s ease-in-out infinite;z-index:1;}
+.random-hero .rh-sparkle:nth-child(6){top:15%;left:10%;animation-delay:0s}
+.random-hero .rh-sparkle:nth-child(7){top:25%;right:12%;animation-delay:.5s}
+.random-hero .rh-sparkle:nth-child(8){bottom:30%;left:18%;animation-delay:1s}
+.random-hero .rh-sparkle:nth-child(9){bottom:20%;right:15%;animation-delay:.7s}
+@keyframes sparkle{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:.8;transform:scale(1.3)}}
+
+/* ===== MATCHING OVERLAY — FULL SCREEN ===== */
+.match-overlay{
+  position:absolute;top:0;left:0;right:0;bottom:0;z-index:160;
+  background:rgba(0,0,0,.95);display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:24px;
+}
+.match-overlay.on{display:flex;}
+.match-frame{
+  position:relative;width:280px;height:200px;
+  background:radial-gradient(ellipse at center,rgba(108,92,231,.15),transparent 70%);
+  border-radius:var(--radius);overflow:hidden;
+  border:2px solid rgba(108,92,231,.3);
+  box-shadow:0 0 60px rgba(108,92,231,.2),inset 0 0 40px rgba(108,92,231,.05);
+}
+.match-frame .mf-glow{
+  position:absolute;top:-2px;left:-2px;right:-2px;bottom:-2px;border-radius:var(--radius);
+  background:linear-gradient(45deg,var(--accent),var(--coral),var(--gold),var(--sky),var(--accent));
+  background-size:300% 300%;animation:borderGlow 3s ease infinite;z-index:0;
+  mask:radial-gradient(circle at center,transparent 60%,black 95%);
+  -webkit-mask:radial-gradient(circle at center,transparent 60%,black 95%);
+}
+@keyframes borderGlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.match-slot{
+  width:220px;height:80px;overflow:hidden;position:relative;z-index:2;
+  margin:60px auto 0;border-radius:12px;
+}
+.match-slot .slot-inner{display:flex;flex-direction:column;transition:transform .1s linear;}
+.match-slot .slot-item{
+  height:80px;display:flex;align-items:center;justify-content:center;gap:12px;
+  font-size:20px;font-weight:700;color:var(--text);flex-shrink:0;
+}
+.match-slot .slot-item .si-emoji{font-size:36px;}
+.match-label{font-size:14px;color:var(--t3);letter-spacing:3px;text-transform:uppercase;z-index:2;}
+.match-hint{font-size:15px;color:var(--accent2);animation:blink 1s ease infinite alternate;z-index:2;text-align:center;line-height:1.5;}
+@keyframes blink{to{opacity:.2}}
+.match-lightning{position:absolute;font-size:30px;opacity:0;animation:lightning .3s ease-out;}
+@keyframes lightning{0%{opacity:0;transform:scale(.5)}30%{opacity:1;transform:scale(1.5)}100%{opacity:0;transform:scale(1)}}
+
+/* ===== SCENE INTRO PAGE — IMMERSIVE ===== */
+.scene-intro{
+  position:absolute;top:0;left:0;right:0;bottom:0;z-index:150;
+  display:none;flex-direction:column;overflow:hidden;
+}
+.scene-intro.on{display:flex;}
+.scene-intro .si-bg{position:absolute;top:0;left:0;right:0;bottom:0;opacity:.3;transition:opacity 1s;}
+.scene-intro .si-gradient{
+  position:absolute;top:0;left:0;right:0;height:100%;
+  background:linear-gradient(180deg,transparent 0%,rgba(13,13,26,.85) 60%,rgba(13,13,26,.95) 100%);
+}
+/* Scene illustration canvas */
+.scene-intro .si-canvas{
+  position:absolute;top:10%;left:50%;transform:translateX(-50%);
+  width:280px;height:220px;z-index:1;
+}
+.scene-intro .si-content{
+  position:relative;z-index:2;flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end;padding:40px 24px 40px;text-align:center;
+}
+.scene-intro .si-name{font-size:30px;font-weight:800;color:var(--text);margin-bottom:6px;}
+.scene-intro .si-pain{display:inline-block;padding:5px 14px;border-radius:12px;font-size:13px;font-weight:700;margin-bottom:14px;}
+.scene-intro .si-desc{font-size:14px;color:var(--t2);line-height:1.6;margin-bottom:8px;max-width:280px;}
+.scene-intro .si-meta{font-size:12px;color:var(--t3);margin-bottom:28px;}
+.scene-intro .si-btns{display:flex;gap:10px;width:100%;max-width:300px;}
+.si-btns .btn{flex:1;justify-content:center;}
+
+/* ===== COUNTDOWN ===== */
+.countdown-overlay{
+  position:absolute;top:0;left:0;right:0;bottom:0;z-index:170;
+  background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;
+}
+.countdown-overlay.on{display:flex;}
+.countdown-ring{
+  width:140px;height:140px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+.countdown-ring::before{
+  content:'';position:absolute;inset:-4px;border-radius:50%;
+  background:conic-gradient(var(--accent) var(--progress,100%),transparent var(--progress,100%));
+  -webkit-mask:radial-gradient(circle,transparent 62%,black 63%);
+  mask:radial-gradient(circle,transparent 62%,black 63%);
+}
+.countdown-num{font-size:80px;font-weight:900;color:var(--text);z-index:1;}
+.countdown-label{font-size:14px;color:var(--t3);letter-spacing:2px;}
+
+/* ===== SCENE PREVIEW BANNER ===== */
+.scene-preview-banner{
+  background:var(--bg2);border-radius:var(--radius);padding:0;margin-bottom:14px;
+  overflow:hidden;border:1px solid var(--border);cursor:pointer;position:relative;
+}
+.scene-preview-banner .spb-img{
+  height:120px;background-size:cover;background-position:center;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.scene-preview-banner .spb-overlay{
+  position:absolute;inset:0;background:linear-gradient(0deg,rgba(21,21,43,.7),transparent 60%);
+}
+.scene-preview-banner .spb-badge{
+  position:absolute;top:10px;left:12px;padding:4px 10px;border-radius:10px;
+  font-size:10px;font-weight:700;z-index:1;
+}
+.scene-preview-banner .spb-info{
+  padding:12px 14px;position:relative;z-index:1;
+}
+.scene-preview-banner .spb-name{font-size:15px;font-weight:600;color:var(--text);}
+.scene-preview-banner .spb-desc{font-size:12px;color:var(--t3);margin-top:4px;line-height:1.4;}
+
+.section-label{font-size:13px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:1px;margin:16px 0 10px;}
+
+/* Scene cards grid */
+.scene-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.scene-card{
+  background:var(--bg2);border-radius:var(--r2);padding:14px 12px;border:1px solid var(--border);
+  cursor:pointer;transition:all .2s;position:relative;overflow:hidden;
+}
+.scene-card:active{background:var(--bg3);border-color:var(--accent);}
+.scene-card .sc-thumb{
+  width:100%;height:60px;border-radius:8px;margin-bottom:8px;display:flex;
+  align-items:center;justify-content:center;font-size:36px;position:relative;overflow:hidden;
+}
+.scene-card .sc-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px;}
+.scene-card .sc-pain{font-size:10px;color:var(--coral);font-weight:600;}
+
+/* Free input */
+.free-card{background:var(--bg2);border-radius:var(--radius);padding:16px;border:1px dashed rgba(108,92,231,.3);margin-bottom:16px;}
+.free-card:focus-within{border-color:var(--accent);border-style:solid;}
+.free-card .fc-label{font-size:14px;font-weight:600;color:var(--text);margin-bottom:10px;}
+.free-card textarea{width:100%;background:var(--bg3);border:none;border-radius:var(--r3);padding:12px;color:var(--text);font-size:13px;font-family:inherit;resize:none;outline:none;line-height:1.5;}
+.free-card textarea::placeholder{color:var(--t3);}
+.free-card .fc-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.hint-chip{padding:6px 12px;border-radius:16px;background:var(--bg3);font-size:11px;color:var(--t2);cursor:pointer;border:none;}
+.hint-chip:hover{background:var(--bg4);color:var(--accent2);}
+.btn{padding:10px 20px;border-radius:24px;font-size:13px;font-weight:600;border:none;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-glow{background:linear-gradient(135deg,var(--accent),#8B5CF6);color:white;box-shadow:0 4px 20px rgba(108,92,231,.3);}
+.btn-glow:active{transform:scale(.95);}
+.btn-outline{background:rgba(255,255,255,.05);color:var(--t2);border:1px solid var(--border);}
+
+/* ===== CHAT ===== */
+.ch{padding:8px 18px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);}
+.ch .back{width:34px;height:34px;border-radius:50%;background:var(--bg2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--t2);cursor:pointer;}
+.ch .ci{flex:1;}.ch .cs{font-size:15px;font-weight:600;color:var(--text);}.ch .cd{font-size:11px;color:var(--t3);}
+.ch .hearts{display:flex;gap:3px;}
+.heart{font-size:16px;transition:all .3s;}
+.heart.lost{opacity:.2;}
+
+.chat-scroll{flex:1;overflow-y:auto;padding:12px 18px;}
+.chat-scroll::-webkit-scrollbar{display:none;}
+.msg{display:flex;flex-direction:column;max-width:84%;margin-bottom:8px;}
+.msg.ai{align-self:flex-start;}
+.msg.me{align-self:flex-end;}
+.msg.sys{align-self:center;max-width:90%;}
+.bub{padding:11px 15px;border-radius:18px;font-size:14px;line-height:1.55;word-break:break-word;position:relative;}
+.ai .bub{background:var(--bg2);color:var(--text);border-bottom-left-radius:6px;border:1px solid var(--border);}
+.me .bub{background:linear-gradient(135deg,var(--accent),#8B5CF6);color:white;border-bottom-right-radius:6px;}
+.sys .bub{background:transparent;color:var(--t3);font-size:12px;text-align:center;padding:6px 12px;}
+
+/* ===== BIG SCORE CARD ===== */
+.score-card{
+  align-self:flex-start;width:90%;margin:4px 0 8px;
+  background:var(--bg2);border-radius:var(--r2);border:1px solid var(--border);
+  overflow:hidden;animation:scoreSlideUp .5s ease-out;
+}
+@keyframes scoreSlideUp{0%{transform:translateY(20px);opacity:0}100%{transform:translateY(0);opacity:1}}
+.score-card .sc-head{
+  padding:10px 14px;display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.score-card .sc-score-num{font-size:32px;font-weight:900;line-height:1;}
+.score-card .sc-score-stars{font-size:13px;margin-top:2px;}
+.score-card .sc-divider{width:1px;height:36px;background:rgba(255,255,255,.1);}
+.score-card .sc-cheer{flex:1;font-size:13px;font-weight:600;line-height:1.4;}
+.score-card .sc-footer{
+  padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;color:var(--t3);
+}
+.score-card .sc-xp-earned{font-weight:700;color:var(--gold);}
+
+.score-s60 .sc-score-num{color:var(--gold);}.score-s60 .sc-cheer{color:var(--gold2);}
+.score-s70 .sc-score-num{color:var(--sky);}.score-s70 .sc-cheer{color:rgba(72,219,251,.8);}
+.score-s80 .sc-score-num{color:var(--accent2);}.score-s80 .sc-cheer{color:var(--accent2);}
+.score-s90 .sc-score-num{color:var(--green);}.score-s90 .sc-cheer{color:var(--green2);}
+
+.score-s60 .sc-head{border-left:3px solid var(--gold);}
+.score-s70 .sc-head{border-left:3px solid var(--sky);}
+.score-s80 .sc-head{border-left:3px solid var(--accent2);}
+.score-s90 .sc-head{border-left:3px solid var(--green);}
+
+.tw{border-bottom:2px dotted var(--gold);cursor:pointer;color:var(--gold);transition:all .15s;padding:0 1px;}
+.tw:active{background:rgba(255,217,61,.15);border-radius:3px;}
+
+.quick-row{display:flex;gap:6px;padding:6px 0;flex-wrap:wrap;}
+.qc{padding:7px 13px;border-radius:18px;background:var(--bg2);border:1px solid var(--border);color:var(--t2);font-size:12px;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.qc:active{border-color:var(--accent);color:var(--text);}
+
+.feynman-hint{align-self:flex-start;max-width:90%;margin-bottom:8px;background:rgba(108,92,231,.08);border-radius:var(--r2);padding:10px 14px;border-left:3px solid var(--accent);}
+.feynman-hint .fh-icon{font-size:14px;margin-bottom:4px;}
+.feynman-hint .fh-text{font-size:13px;color:var(--accent2);line-height:1.4;}
+
+.input-row{padding:10px 18px 14px;display:flex;gap:10px;align-items:flex-end;border-top:1px solid var(--border);background:var(--bg);}
+.input-row input{flex:1;background:var(--bg3);border:1.5px solid var(--border);border-radius:22px;padding:12px 16px;color:var(--text);font-size:14px;outline:none;}
+.input-row input:focus{border-color:var(--accent);}
+.input-row .mic{width:40px;height:40px;border-radius:50%;background:var(--bg2);border:1px solid var(--border);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.input-row .mic.rec{background:var(--coral);border-color:var(--coral);animation:micPulse 1s infinite;}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,107,.4)}50%{box-shadow:0 0 0 14px rgba(255,107,107,0)}}
+.input-row .send{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#8B5CF6);color:white;font-size:18px;border:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+
+/* Word Sheet */
+.sheet-bg{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:100;display:none;align-items:flex-end;justify-content:center;}
+.sheet{background:var(--bg2);border-radius:28px 28px 0 0;width:100%;max-width:390px;padding:18px 22px 36px;border:1px solid var(--border);border-bottom:none;animation:slideUp .3s ease;}
+@keyframes slideUp{from{transform:translateY(100%)}}
+.sheet .handle{width:34px;height:4px;background:var(--t3);border-radius:2px;margin:0 auto 16px;}
+.sheet .sw{font-size:28px;font-weight:700;color:var(--gold);}
+.sheet .sp{font-size:14px;color:var(--t3);margin:3px 0 4px;}
+.sheet .sm{font-size:16px;color:var(--text);font-weight:500;}
+.sheet .scx{margin-top:12px;padding:12px;background:var(--bg3);border-radius:var(--r3);font-size:13px;color:var(--t2);border-left:3px solid var(--gold);line-height:1.5;}
+.sheet .sa{display:flex;gap:10px;margin-top:16px;}
+.sheet .sa .btn{flex:1;justify-content:center;}
+
+/* ===== NOTEBOOK ===== */
+.nb-top{padding:8px 18px 12px;display:flex;justify-content:space-between;align-items:center;}
+.nb-top h2{font-size:24px;font-weight:700;color:var(--text);}
+.nb-mode{padding:6px 14px;border-radius:16px;background:var(--bg2);border:1px solid var(--border);font-size:12px;color:var(--t2);cursor:pointer;}
+.nb-cards{display:flex;gap:8px;margin-bottom:14px;}
+.nbs{flex:1;text-align:center;padding:12px 6px;background:var(--bg2);border-radius:var(--r2);border:1px solid var(--border);}
+.nbs .v{font-size:20px;font-weight:700;}.nbs .l{font-size:11px;color:var(--t3);}
+.nb-fil{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;}
+.nb-fil::-webkit-scrollbar{display:none;}
+.nf{flex-shrink:0;padding:7px 14px;border-radius:16px;border:1px solid var(--border);background:var(--bg2);font-size:12px;color:var(--t2);cursor:pointer;}
+.nf.on{background:var(--accent);border-color:var(--accent);color:white;}
+.ng{background:var(--bg2);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;border:1px solid var(--border);}
+.ng-h{padding:14px;display:flex;align-items:center;cursor:pointer;}
+.ng-h .gh-icon{font-size:24px;margin-right:10px;}
+.ng-h .gh-info{flex:1;}.ng-h .gh-name{font-size:15px;font-weight:600;color:var(--text);}.ng-h .gh-meta{font-size:11px;color:var(--t3);}
+.ng-h .gh-arr{color:var(--t3);transition:transform .3s;}
+.ng-h.open .gh-arr{transform:rotate(90deg);}
+.ng-b{display:none;padding:0 14px 14px;}.ng-b.show{display:block;}
+.ni{padding:12px;background:var(--bg3);border-radius:var(--r3);margin-bottom:8px;}
+.ni .nis{font-size:14px;color:var(--text);font-style:italic;line-height:1.5;margin-bottom:8px;}
+.ni .niw{display:flex;flex-wrap:wrap;gap:6px;}
+.nwt{padding:5px 10px;border-radius:12px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all .15s;}
+.nwt.no{background:rgba(255,217,61,.1);color:var(--gold);}
+.nwt.no .nm{color:#B8A04D;}
+.nwt.ok{background:rgba(0,210,160,.1);color:var(--green);}
+.nwt.ok .nm{color:#007A5E;}
+.ni .nir{margin-top:10px;}
+.nrb{padding:7px 14px;border-radius:16px;font-size:12px;font-weight:600;background:var(--accent);color:white;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}
+
+/* ===== ACHIEVEMENTS ===== */
+.ach-list{display:flex;flex-direction:column;gap:8px;}
+.ach-card{background:var(--bg2);border-radius:var(--r2);padding:14px;border:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.ach-card .ac-icon{font-size:32px;flex-shrink:0;opacity:.3;transition:opacity .5s;}
+.ach-card.earned .ac-icon{opacity:1;}
+.ach-card .ac-info{flex:1;}.ach-card .ac-name{font-size:14px;font-weight:600;color:var(--text);}.ach-card .ac-desc{font-size:11px;color:var(--t3);}
+.ach-card .ac-badge{font-size:12px;font-weight:600;padding:4px 10px;border-radius:10px;flex-shrink:0;}
+.ach-card.earned .ac-badge{background:rgba(0,210,160,.15);color:var(--green);}
+.ach-card:not(.earned) .ac-badge{background:var(--bg3);color:var(--t3);}
+.empty{text-align:center;padding:50px 20px;}
+.empty .ei{font-size:48px;opacity:.2;margin-bottom:12px;}
+.empty .et{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.empty .ed{font-size:13px;color:var(--t3);line-height:1.5;}
+
+.tab-bar{display:flex;padding:6px 16px calc(6px + env(safe-area-inset-bottom,14px));background:var(--bg);border-top:1px solid var(--border);gap:4px;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:12px;cursor:pointer;transition:all .15s;font-size:10px;font-weight:500;color:var(--t3);border:none;background:none;position:relative;}
+.tab .ti{font-size:20px;}
+.tab.on{color:var(--accent2);}
+.tab .badge{position:absolute;top:2px;right:calc(50% - 16px);width:16px;height:16px;border-radius:50%;background:var(--coral);color:white;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- Celebration FX -->
+  <div class="celebrate" id="celebrate"></div>
+  <!-- Word Sheet -->
+  <div class="sheet-bg" id="sheet-bg" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <div class="sw" id="sw-word"></div><div class="sp" id="sw-ph"></div><div class="sm" id="sw-mn"></div>
+      <div class="scx" id="sw-ctx"></div>
+      <div class="sa">
+        <button class="btn" style="background:var(--bg3);color:var(--t2);" onclick="playSound()">🔊</button>
+        <button class="btn btn-glow" id="sw-save" onclick="saveWord()">📖 加入单词本</button>
+      </div>
+    </div>
+  </div>
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ============ HOME ============ -->
+  <div class="screen on" id="home">
+    <div class="status"><span>9:41</span><span style="color:var(--t2)">5G ▸▸▸▸</span></div>
+    <div class="sc">
+      <div class="greet"><div class="avatar">😎</div><div><h2>Hey Jason, <em>今天也在进步!</em></h2></div></div>
+      <div class="streak-bar">
+        <span class="streak-flame">🔥</span>
+        <div class="streak-info"><div class="days" id="streak-days">7 天连续打卡</div><div class="sub">还有1天解锁「🔥 一周之星」</div></div>
+        <button class="streak-freeze" onclick="showToast('❄️ 签到冻结卡 ×2')">❄️ ×2</button>
+      </div>
+
+      <!-- ===== RANDOM MATCH HERO ===== -->
+      <div class="random-section">
+        <div class="random-hero" onclick="startRandomMatch()">
+          <div class="rh-bg-orb"></div><div class="rh-bg-orb"></div>
+          <span class="rh-sparkle" style="top:10%;left:8%">✨</span>
+          <span class="rh-sparkle" style="top:20%;right:10%">💫</span>
+          <span class="rh-sparkle" style="bottom:25%;left:15%">⭐</span>
+          <span class="rh-sparkle" style="bottom:15%;right:12%">🌟</span>
+          <div class="rh-dice-area"><span class="rh-dice">🎲</span></div>
+          <div class="rh-title">随机挑战</div>
+          <div class="rh-sub">AI 帮你随机匹配真实场景<br>每次都是新挑战 👆</div>
+          <div style="display:flex;justify-content:center;"><span class="rh-cta">👆 点我开始匹配</span></div>
+        </div>
+      </div>
+
+      <!-- Scene grid -->
+      <div class="section-label">🔥 痛点场景 · 点击直接进入</div>
+      <div class="scene-grid" id="scenes"></div>
+
+      <div class="free-card" id="free-card">
+        <div class="fc-label">✨ 自由描述你想练的场景</div>
+        <textarea id="free-inp" rows="2" placeholder="例：明天要跟美国老板汇报项目 Bug..."></textarea>
+        <div class="fc-row">
+          <button class="hint-chip" onclick="document.getElementById('free-inp').value='在星巴克点一杯燕麦拿铁，跟咖啡师聊天'">☕ 咖啡店闲聊</button>
+          <button class="hint-chip" onclick="document.getElementById('free-inp').value='跟外国同事解释项目为什么延期了'">💼 解释项目延期</button>
+          <button class="hint-chip" onclick="document.getElementById('free-inp').value='在机场跟工作人员改签航班'">✈️ 机场改签</button>
+          <button class="btn btn-glow" onclick="startFreeScene()" style="margin-left:auto;white-space:nowrap;font-size:12px;padding:8px 16px;">开始→</button>
+        </div>
+      </div>
+
+      <!-- Scene preview banners -->
+      <div class="section-label">🖼 场景预览</div>
+      <div id="preview-banners"></div>
+    </div>
+    <div class="tab-bar">
+      <button class="tab on" onclick="go('home')"><span class="ti">🏠</span>首页</button>
+      <button class="tab" onclick="go('chat')" id="tab-chat" style="display:none;"><span class="ti">💬</span>对话</button>
+      <button class="tab" onclick="go('notebook')"><span class="ti">📖</span>单词本<span class="badge" id="nb-badge">0</span></button>
+      <button class="tab" onclick="go('achievements')"><span class="ti">🏆</span>成就</button>
+    </div>
+  </div>
+
+  <!-- ============ MATCHING OVERLAY ============ -->
+  <div class="match-overlay" id="match-overlay">
+    <div class="match-label">🎰 正在为你匹配场景</div>
+    <div class="match-frame">
+      <div class="mf-glow"></div>
+      <div class="match-slot"><div class="slot-inner" id="slot-inner"></div></div>
+    </div>
+    <div class="match-hint" id="match-hint">AI分析你最需要练习的方向...</div>
+  </div>
+
+  <!-- ============ SCENE INTRO ============ -->
+  <div class="scene-intro" id="scene-intro">
+    <div class="si-bg" id="si-bg"></div>
+    <div class="si-gradient"></div>
+    <div class="si-canvas" id="si-canvas"></div>
+    <div class="si-content">
+      <div class="si-name" id="si-name"></div>
+      <div class="si-pain" id="si-pain"></div>
+      <div class="si-desc" id="si-desc"></div>
+      <div class="si-meta" id="si-meta"></div>
+      <div class="si-btns">
+        <button class="btn btn-outline" onclick="rerollScene()">🔄 换一个</button>
+        <button class="btn btn-glow" onclick="startSceneIntro()">⚡ 准备好了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ COUNTDOWN ============ -->
+  <div class="countdown-overlay" id="countdown-overlay">
+    <div class="countdown-ring" id="countdown-ring" style="--progress:100%">
+      <span class="countdown-num" id="countdown-num">3</span>
+    </div>
+    <div class="countdown-label">准备进入场景...</div>
+  </div>
+
+  <!-- ============ CHAT ============ -->
+  <div class="screen" id="chat" style="overflow:hidden;">
+    <div class="status"><span>9:41</span><span style="color:var(--t2)">5G ▸▸▸▸</span></div>
+    <div class="ch">
+      <button class="back" onclick="go('home')">←</button>
+      <div class="ci"><div class="cs" id="cs-name">工作周会发言</div><div class="cd" id="cs-detail">AI Coach · 费曼式引导</div></div>
+      <div class="hearts" id="hearts"></div>
+    </div>
+    <div class="chat-scroll" id="chat-scroll">
+      <div id="chat-msgs"></div>
+      <div class="quick-row" id="quick-row"></div>
+      <div style="height:60px;"></div>
+    </div>
+    <div class="input-row">
+      <input type="text" id="chat-inp" placeholder="用你自己的话回答..." onkeydown="if(event.key==='Enter')sendMsg()">
+      <button class="mic" id="mic-btn" onclick="toggleMic()">🎤</button>
+      <button class="send" onclick="sendMsg()">↑</button>
+    </div>
+    <div class="tab-bar">
+      <button class="tab" onclick="go('home')"><span class="ti">🏠</span>首页</button>
+      <button class="tab on" onclick="go('chat')"><span class="ti">💬</span>对话</button>
+      <button class="tab" onclick="go('notebook')"><span class="ti">📖</span>单词本<span class="badge" id="nb-badge2">0</span></button>
+      <button class="tab" onclick="go('achievements')"><span class="ti">🏆</span>成就</button>
+    </div>
+  </div>
+
+  <!-- ============ NOTEBOOK ============ -->
+  <div class="screen" id="notebook">
+    <div class="status"><span>9:41</span><span style="color:var(--t2)">5G ▸▸▸▸</span></div>
+    <div class="nb-top"><h2>📖 我的单词本</h2><button class="nb-mode" onclick="toggleNbMode()" id="nb-mode-btn">按场景分组</button></div>
+    <div class="sc"><div class="nb-cards" id="nb-cards"></div><div class="nb-fil" id="nb-fil"></div><div id="nb-list"></div></div>
+    <div class="tab-bar">
+      <button class="tab" onclick="go('home')"><span class="ti">🏠</span>首页</button>
+      <button class="tab" onclick="go('chat')" id="tab-chat2"><span class="ti">💬</span>对话</button>
+      <button class="tab on" onclick="go('notebook')"><span class="ti">📖</span>单词本<span class="badge" id="nb-badge3">0</span></button>
+      <button class="tab" onclick="go('achievements')"><span class="ti">🏆</span>成就</button>
+    </div>
+  </div>
+
+  <!-- ============ ACHIEVEMENTS ============ -->
+  <div class="screen" id="achievements">
+    <div class="status"><span>9:41</span><span style="color:var(--t2)">5G ▸▸▸▸</span></div>
+    <div style="padding:8px 18px 12px;"><h2 style="font-size:24px;font-weight:700;color:var(--text);">🏆 成就 & 进度</h2></div>
+    <div class="sc"><div id="ach-list"></div></div>
+    <div class="tab-bar">
+      <button class="tab" onclick="go('home')"><span class="ti">🏠</span>首页</button>
+      <button class="tab" onclick="go('chat')" id="tab-chat3"><span class="ti">💬</span>对话</button>
+      <button class="tab" onclick="go('notebook')"><span class="ti">📖</span>单词本<span class="badge" id="nb-badge4">0</span></button>
+      <button class="tab on" onclick="go('achievements')"><span class="ti">🏆</span>成就</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const scenes = [
+  {id:'meeting',e:'💼',n:'工作周会发言',d:'汇报进度、回应质疑、表达观点',pain:'高频痛点',lvl:'中级',tm:'8min',
+   bg:'linear-gradient(135deg,#1A2A4A 0%,#2D4A7A 40%,#1A3A5E 100%)',pc:'rgba(74,111,165,.25)',pt:'#6B8FC7',
+   thumb:'linear-gradient(135deg,#1a2e4a,#264a73)',thumbIcon:'👥',
+   desc:'模拟真实周一例会场景——你站在白板前用英语汇报本周进度，AI扮演项目经理追问细节。练完这个，下周开会不再手心冒汗。'},
+  {id:'interview',e:'🎯',n:'英文面试',d:'自我介绍→项目经历→薪资谈判',pain:'求职必备',lvl:'中高级',tm:'15min',
+   bg:'linear-gradient(135deg,#1A1A3E 0%,#2A2A5E 40%,#0D0D2B 100%)',pc:'rgba(61,61,142,.25)',pt:'#8B8BD4',
+   thumb:'linear-gradient(135deg,#1a1a2e,#2a2a5e)',thumbIcon:'💼',
+   desc:'从"Tell me about yourself"到薪资谈判——全流程模拟真实英文面试。AI扮演挑剔的面试官，让你在真实面试前做好万全准备。'},
+  {id:'smalltalk',e:'💬',n:'同事闲聊',d:'周一笑话、午饭八卦、茶水间',pain:'社交刚需',lvl:'初级',tm:'5min',
+   bg:'linear-gradient(135deg,#3E2E1E 0%,#5E3E2E 40%,#4E2E1E 100%)',pc:'rgba(232,168,80,.25)',pt:'#F4C882',
+   thumb:'linear-gradient(135deg,#3e2e1e,#5e3e2e)',thumbIcon:'☕',
+   desc:'茶水间的闲聊是职场社交的润滑剂。Monday聊周末、午饭聊八卦、下班聊计划——练完这些，跟外国同事相处不再尴尬。'},
+  {id:'phone',e:'📞',n:'电话沟通',d:'无表情无肢体语言·纯听力',pain:'超难',lvl:'高级',tm:'10min',
+   bg:'linear-gradient(135deg,#2E2E5E 0%,#4E3E7E 40%,#1E1E4E 100%)',pc:'rgba(139,122,212,.25)',pt:'#A89BE0',
+   thumb:'linear-gradient(135deg,#2e2e5e,#4e3e7e)',thumbIcon:'📱',
+   desc:'电话是最难的——没有表情、没有手势，全靠听力和口语。AI模拟酒店前台/客服/同事来电，练完这个，接英文电话再也不怕。'},
+  {id:'present',e:'🎤',n:'英文演讲',d:'5min Presentation+Q&A',pain:'职场必备',lvl:'中高级',tm:'12min',
+   bg:'linear-gradient(135deg,#4E1E3E 0%,#6E2E5E 40%,#3E1E3E 100%)',pc:'rgba(196,74,142,.25)',pt:'#D47AAE',
+   thumb:'linear-gradient(135deg,#4e1e3e,#6e2e5e)',thumbIcon:'🎙',
+   desc:'独自站在聚光灯下做英文演讲——AI扮演台下听众在Q&A环节提问。从开场到结尾，练出自信气场。'},
+  {id:'travel',e:'✈️',n:'出国旅行',d:'机场·酒店·餐厅·问路',pain:'实用',lvl:'初级',tm:'6min',
+   bg:'linear-gradient(135deg,#1E4E6E 0%,#3E7EAE 40%,#1E4E7E 100%)',pc:'rgba(62,142,208,.25)',pt:'#6EB8F0',
+   thumb:'linear-gradient(135deg,#1e4e6e,#3e7eae)',thumbIcon:'🏨',
+   desc:'飞机延误改签、酒店入住、餐厅点单、问路打车——出国旅行最常见的尴尬时刻，全部提前练一遍。'},
+  {id:'negotiate',e:'🤝',n:'商务谈判',d:'表达立场·讨价还价·达成一致',pain:'天花板',lvl:'高级',tm:'15min',
+   bg:'linear-gradient(135deg,#1E3E2E 0%,#3E6E4E 40%,#1E3E1E 100%)',pc:'rgba(78,126,94,.25)',pt:'#6EBE7E',
+   thumb:'linear-gradient(135deg,#1e3e2e,#3e6e4e)',thumbIcon:'💰',
+   desc:'用英语讨价还价——你的提议被质疑"不在预算内"，你怎么回应？AI步步紧逼逼出你的最佳谈判策略。'},
+  {id:'dating',e:'💕',n:'社交约会',d:'初次见面·兴趣话题·破冰',pain:'社交恐惧',lvl:'中级',tm:'8min',
+   bg:'linear-gradient(135deg,#5E2E3E 0%,#8E4E5E 40%,#4E2E4E 100%)',pc:'rgba(212,104,124,.25)',pt:'#F0909C',
+   thumb:'linear-gradient(135deg,#5e2e3e,#8e4e5e)',thumbIcon:'🍷',
+   desc:'跟刚认识的人聊天——从哪里开始聊、怎么避免尴尬沉默、怎么自然切换话题。练完这些，社交场合自信出场。'},
+];
+
+const cheerTexts = {
+  60:{cn:'已经开口说了！这是最难的一步',en:'You spoke up! That is the hardest part.',icon:'🌱',stars:'⭐'},
+  65:{cn:'很好的开始！每个词都是进步',en:'Great start! Every word counts.',icon:'🌱',stars:'⭐'},
+  70:{cn:'表达很自然！继续保持这个节奏',en:'Nice expression! Keep that flow.',icon:'💪',stars:'⭐⭐'},
+  75:{cn:'很清楚！对方完全能听懂你说的',en:'Very clear! Your message got through.',icon:'💪',stars:'⭐⭐'},
+  80:{cn:'用词很棒！听起来很地道',en:'Impressive! Sounding so natural.',icon:'🔥',stars:'⭐⭐⭐'},
+  85:{cn:'流畅度太棒了！像跟朋友聊天',en:'Excellent fluency! Like chatting with a friend.',icon:'🔥',stars:'⭐⭐⭐'},
+  90:{cn='太流畅了！你已经很厉害了',en:'Wow that was smooth! You are really good.',icon:'⭐',stars:'⭐⭐⭐⭐'},
+  95:{cn:'惊艳！听起来像母语者',en:'Amazing! That sounded like a native speaker.',icon:'👑',stars:'⭐⭐⭐⭐⭐'},
+  100:{cn:'完美！无可挑剔的表达',en:'Perfect! Could not have said it better.',icon:'🌟',stars:'⭐⭐⭐⭐⭐'},
+};
+
+const preChat = {
+  meeting:[
+    {r:'sys',t:'🎯 工作周会 · 费曼法：先试试用最简单的话汇报进度'},
+    {r:'ai',t:'Good morning! For today\'s weekly meeting, can you <span class="tw" data-w="summarize" data-m="总结/概括" data-p="/ˈsʌməraɪz/" onclick="showWord(event,this)">summarize</span> what your team has been working on?'},
+  ],
+  interview:[
+    {r:'sys',t:'🎯 英文面试 · STAR法则：Situation→Task→Action→Result'},
+    {r:'ai',t:'Tell me about a time you faced a <span class="tw" data-w="difficult" data-m="困难的" data-p="/ˈdɪfɪkəlt/" onclick="showWord(event,this)">difficult</span> situation. How did you <span class="tw" data-w="handle" data-m="处理/应对" data-p="/ˈhændl/" onclick="showWord(event,this)">handle</span> it?'},
+  ],
+  smalltalk:[
+    {r:'sys',t:'💬 同事闲聊 · 没有标准答案，放松说就行'},
+    {r:'ai',t:'Hey! Did you do anything fun over the <span class="tw" data-w="weekend" data-m="周末" data-p="/ˈwiːkend/" onclick="showWord(event,this)">weekend</span>?'},
+  ],
+  phone:[
+    {r:'sys',t:'📞 电话实战 · 看不见对方，全靠听力口语'},
+    {r:'ai',t:'Hello, Grand Hotel front desk. How can I <span class="tw" data-w="assist" data-m="帮助/协助" data-p="/əˈsɪst/" onclick="showWord(event,this)">assist</span> you today?'},
+  ],
+  present:[
+    {r:'sys',t:'🎤 演讲练习 · 费曼精神：把你做的事讲给小孩听'},
+    {r:'ai',t:'The floor is yours! Please share this quarter\'s <span class="tw" data-w="highlights" data-m="重要成果/亮点" data-p="/ˈhaɪlaɪts/" onclick="showWord(event,this)">highlights</span>.'},
+  ],
+  travel:[
+    {r:'sys',t:'✈️ 出国旅行 · 实用对话，练完就能用'},
+    {r:'ai',t:'Sorry, your flight has been <span class="tw" data-w="canceled" data-m="取消" data-p="/ˈkænsəld/" onclick="showWord(event,this)">canceled</span>. Would you like to <span class="tw" data-w="rebook" data-m="重新预订" data-p="/riːˈbʊk/" onclick="showWord(event,this)">rebook</span>?'},
+  ],
+  negotiate:[
+    {r:'sys',t:'🤝 商务谈判 · 最难但最值得练'},
+    {r:'ai',t:'Your <span class="tw" data-w="proposal" data-m="提案/报价" data-p="/prəˈpoʊzl/" onclick="showWord(event,this)">proposal</span> is above our <span class="tw" data-w="budget" data-m="预算" data-p="/ˈbʌdʒɪt/" onclick="showWord(event,this)">budget</span>. Is there <span class="tw" data-w="flexibility" data-m="灵活性/商量余地" data-p="/ˌfleksəˈbɪləti/" onclick="showWord(event,this)">flexibility</span>?'},
+  ],
+  dating:[
+    {r:'sys',t:'💕 社交聊天 · 放松，就像跟朋友喝咖啡'},
+    {r:'ai',t:'So, what kind of things do you enjoy doing in your <span class="tw" data-w="free time" data-m="空闲时间" data-p="/friː taɪm/" onclick="showWord(event,this)">free time</span>?'},
+  ],
+  custom:[
+    {r:'sys',t:'✨ 自定义场景 · AI即时生成'},
+    {r:'ai',t:'Tell me what you\'d like to practice today. I\'m ready!'},
+  ],
+};
+
+const quickActs = {
+  meeting:['😰 不太会说','💡 教我用because','📝 翻译上一句'],
+  interview:['💡 给我更好回答','🔄 换一个问题','📝 翻译上一句'],
+  smalltalk:['😅 不知道怎么接','💡 三个话题','📝 翻译上一句'],
+  phone:['😰 没听清！','🔊 慢一点','📝 翻译上一句'],
+  present:['💡 帮我开头','😰 我卡住了','📝 翻译上一句'],
+  travel:['😰 什么意思？','🔊 慢一点','📝 翻译上一句'],
+  negotiate:['💡 帮我回这句','🤔 教技巧','📝 翻译上一句'],
+  dating:['😅 怎么接','💡 三个话题','📝 翻译上一句'],
+  custom:['😰 帮我说','🔄 换话题','📝 翻译上一句'],
+};
+
+let notebook = [
+  {sid:'meeting',si:'💼',sn:'工作周会发言',items:[
+    {s:"Can you summarize what your team has been working on?",ws:[{w:'summarize',m:'总结/概括',p:'/ˈsʌməraɪz/',ok:true},{w:'team',m:'团队',p:'/tiːm/',ok:false}],d:'06-24'},
+  ]},
+  {sid:'interview',si:'🎯',sn:'英文面试模拟',items:[
+    {s:"Tell me about a time you faced a difficult situation.",ws:[{w:'difficult',m:'困难的',p:'/ˈdɪfɪkəlt/',ok:false},{w:'handle',m:'处理/应对',p:'/ˈhændl/',ok:false}],d:'06-22'},
+  ]},
+  {sid:'smalltalk',si:'💬',sn:'同事闲聊',items:[
+    {s:"Did you do anything fun over the weekend?",ws:[{w:'weekend',m:'周末',p:'/ˈwiːkend/',ok:true},{w:'fun',m:'有趣的事',p:'/fʌn/',ok:true}],d:'06-21'},
+  ]},
+];
+
+const achievements = [
+  {id:'first',icon:'🌟',n:'初次见面',d:'完成第一次对话',earned:true},
+  {id:'3day',icon:'🔥',n:'三日坚持',d:'连续打卡3天',earned:true},
+  {id:'7day',icon:'🔥',n:'一周之星',d:'连续打卡7天',earned:true},
+  {id:'10words',icon:'📝',n:'词汇猎人',d:'单词本收集10个词',earned:true},
+  {id:'30words',icon:'📚',n:'词汇达人',d:'单词本收集30个词',earned:false},
+  {id:'5scenes',icon:'🎭',n:'场景探险家',d:'完成5个不同场景',earned:false},
+  {id:'nohint',icon:'💪',n:'独立完成',d:'一轮对话不用任何提示',earned:false},
+  {id:'14day',icon:'💎',n:'双周勇士',d:'连续打卡14天',earned:false},
+  {id:'50words',icon:'🏅',n:'词汇大师',d:'单词本收集50个词',earned:false},
+  {id:'allscenes',icon:'👑',n:'全场景通关',d:'体验所有场景',earned:false},
+];
+
+let curScene='meeting',msgs=[],curWord=null,hp=5,xp=2340;
+let isRecording=false,nbMode='scene',nbFilter='all';
+let pendingScene=null,matchInterval=null;
+
+function getScore(text){
+  const words=text.split(/\s+/).length;
+  if(words<=2)return 60+Math.floor(Math.random()*8);
+  if(words<=5)return 68+Math.floor(Math.random()*10);
+  if(words<=10)return 78+Math.floor(Math.random()*10);
+  if(words<=20)return 85+Math.floor(Math.random()*10);
+  return 90+Math.floor(Math.random()*11);
+}
+
+function getCheer(score){
+  const bucket=[60,65,70,75,80,85,90,95,100].reduce((p,c)=>score>=c?c:p,60);
+  return cheerTexts[bucket]||cheerTexts[75];
+}
+
+function scoreCategory(score){
+  if(score<68)return 's60';
+  if(score<78)return 's70';
+  if(score<88)return 's80';
+  return 's90';
+}
+
+// ===== RENDER HELPERS =====
+function rScenes(){
+  document.getElementById('scenes').innerHTML=scenes.map(s=>`
+    <div class="scene-card" onclick="startScene('${s.id}')" style="border-color:${s.pc}">
+      <div class="sc-thumb" style="background:${s.thumb};font-size:40px;">${s.thumbIcon}</div>
+      <div class="sc-name">${s.e} ${s.n}</div>
+      <div class="sc-pain">🔥 ${s.pain} · ${s.lvl}</div>
+    </div>`).join('');
+}
+
+function rPreviewBanners(){
+  // Show 2 random scene previews with immersive imagery
+  const items=scenes.slice(0,2);
+  document.getElementById('preview-banners').innerHTML=items.map(s=>`
+    <div class="scene-preview-banner" onclick="showSceneIntro('${s.id}')">
+      <div class="spb-img" style="background:${s.bg}">
+        <div class="spb-overlay"></div>
+        <div style="position:relative;z-index:2;font-size:56px;">${s.e}</div>
+        <div class="spb-badge" style="background:${s.pc};color:${s.pt}">${s.pain}</div>
+      </div>
+      <div class="spb-info">
+        <div class="spb-name">${s.n}</div>
+        <div class="spb-desc">${s.desc}</div>
+      </div>
+    </div>`).join('');
+}
+
+function rChat(){
+  const el=document.getElementById('chat-msgs');
+  el.innerHTML=msgs.map(m=>{
+    if(m.r==='sys')return `<div class="msg sys"><div class="bub">${m.t}</div></div>`;
+    if(m.r==='fh')return `<div class="feynman-hint"><div class="fh-icon">💡</div><div class="fh-text">${m.t}</div></div>`;
+    if(m.r==='me')return `<div class="msg me"><div class="bub">${m.t}</div></div>`;
+    // Score card
+    if(m.r==='score'){
+      const cheer=getCheer(m.score);
+      const sc=scoreCategory(m.score);
+      return `<div class="score-card score-${sc}">
+        <div class="sc-head">
+          <div><div class="sc-score-num">${m.score}</div><div class="sc-score-stars">分${cheer.stars}</div></div>
+          <div class="sc-divider"></div>
+          <div class="sc-cheer">${cheer.icon} ${cheer.cn}<br><span style="font-size:11px;color:var(--t3);font-weight:400">${cheer.en}</span></div>
+        </div>
+        <div class="sc-footer">📊 语法·用词·流畅度<span class="sc-xp-earned">+${m.score>=80?'15':m.score>=68?'10':'5'} XP</span></div>
+      </div>`;
+    }
+    return `<div class="msg ai"><div class="bub">${m.t}</div></div>`;
+  }).join('');
+  setTimeout(()=>{const s=document.getElementById('chat-scroll');s.scrollTop=s.scrollHeight;},100);
+}
+
+function rQuick(){
+  const acts=quickActs[curScene]||quickActs['custom'];
+  document.getElementById('quick-row').innerHTML=acts.map(a=>`<span class="qc" onclick="handleQuick('${a}')">${a}</span>`).join('');
+}
+
+function rHearts(){
+  document.getElementById('hearts').innerHTML=Array.from({length:5},(_,i)=>`<span class="heart ${i>=hp?'lost':''}">${i>=hp?'🖤':'❤️'}</span>`).join('');
+}
+
+function rNb(filter='all'){
+  const totalWords=notebook.reduce((s,g)=>s+g.items.reduce((ss,i)=>ss+i.ws.length,0),0);
+  const mastered=notebook.reduce((s,g)=>s+g.items.reduce((ss,i)=>ss+i.ws.filter(w=>w.ok).length,0),0);
+  document.getElementById('nb-cards').innerHTML=`
+    <div class="nbs"><div class="v" style="color:var(--gold)">${totalWords}</div><div class="l">收录词句</div></div>
+    <div class="nbs"><div class="v" style="color:var(--green)">${mastered}</div><div class="l">已掌握</div></div>
+    <div class="nbs"><div class="v" style="color:var(--accent2)">${new Set(notebook.map(g=>g.sid)).size}</div><div class="l">覆盖场景</div></div>`;
+  const sceneIds=[...new Set(notebook.map(g=>g.sid))];
+  document.getElementById('nb-fil').innerHTML=`<span class="nf ${filter==='all'?'on':''}" onclick="rNb('all')">全部</span>`+sceneIds.map(id=>{const g=notebook.find(x=>x.sid===id);return `<span class="nf ${filter===id?'on':''}" onclick="rNb('${id}')">${g?.si||''} ${g?.sn||id}</span>`;}).join('');
+  const filtered=filter==='all'?notebook:notebook.filter(g=>g.sid===filter);
+  const listEl=document.getElementById('nb-list');
+  if(filtered.length===0){
+    listEl.innerHTML=`<div class="empty"><div class="ei">📭</div><div class="et">还没有单词记录</div><div class="ed">对话中点击<span style="color:var(--gold)">金色虚线的单词</span>，加入单词本！</div></div>`;
+  }else{
+    listEl.innerHTML=filtered.map(g=>`
+      <div class="ng"><div class="ng-h open" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('show')"><span class="gh-icon">${g.si}</span><div class="gh-info"><div class="gh-name">${g.sn}</div><div class="gh-meta">${g.items.length}条 · ${g.items.reduce((s,i)=>s+i.ws.length,0)}个单词</div></div><span class="gh-arr">▶</span></div>
+        <div class="ng-b show">${g.items.map((it,ii)=>`<div class="ni"><div class="nis">"${it.s}"</div><div class="niw">${it.ws.map(w=>`<span class="nwt ${w.ok?'ok':'no'}" onclick="toggleOk('${g.sid}',${ii},'${w.w}')">${w.w}<span class="nm">${w.m}</span>${w.ok?' ✓':''}</span>`).join('')}</div><div class="nir"><button class="nrb" onclick="reviewItem('${g.sid}',${ii})">🔄 复习这句</button></div></div>`).join('')}</div>
+      </div>`).join('');
+  }
+  const bd=totalWords;
+  document.querySelectorAll('[id^="nb-badge"]').forEach(b=>{b.style.display=bd>0?'flex':'none';b.textContent=Math.min(bd,99);});
+}
+
+function rAch(){
+  document.getElementById('ach-list').innerHTML=achievements.map(a=>`
+    <div class="ach-card ${a.earned?'earned':''}"><span class="ac-icon">${a.icon}</span><div class="ac-info"><div class="ac-name">${a.n}</div><div class="ac-desc">${a.d}</div></div><span class="ac-badge">${a.earned?'✓ 已获得':'🔒 未解锁'}</span></div>`).join('');
+}
+
+// ===== RANDOM MATCH =====
+function startRandomMatch(){
+  document.getElementById('match-overlay').classList.add('on');
+  document.getElementById('match-hint').textContent='AI 分析你最需要练习的方向...';
+  const slotInner=document.getElementById('slot-inner');
+  const shuffled=[...scenes].sort(()=>Math.random()-.5);
+  const items=[...shuffled,...shuffled,...shuffled];
+  slotInner.innerHTML=items.map(s=>`<div class="slot-item"><span class="si-emoji">${s.e}</span><span>${s.n}</span></div>`).join('');
+
+  let pos=0,speed=100,phase=0;
+  const t0=Date.now();
+  matchInterval=setInterval(()=>{
+    pos+=speed;
+    slotInner.style.transform=`translateY(-${pos%(items.length*80)}px)`;
+    const elapsed=Date.now()-t0;
+    if(phase===0&&elapsed>1800){phase=1;document.getElementById('match-hint').textContent='即将揭晓...';}
+    if(phase===1){speed=Math.max(4,speed-3);if(speed<=4){phase=2;clearInterval(matchInterval);
+      const idx=Math.floor(Math.random()*shuffled.length);
+      pendingScene=shuffled[idx];
+      setTimeout(()=>{document.getElementById('match-overlay').classList.remove('on');showSceneIntro(pendingScene);},500);
+    }}
+  },40);
+}
+
+// ===== SCENE INTRO =====
+function showSceneIntro(sdOrId){
+  const sd=typeof sdOrId==='string'?scenes.find(s=>s.id===sdOrId):sdOrId;
+  if(!sd)return;
+  pendingScene=sd;
+  const intro=document.getElementById('scene-intro');
+  document.getElementById('si-name').textContent=sd.n;
+  document.getElementById('si-pain').textContent=sd.pain;
+  document.getElementById('si-pain').style.background=sd.pc;
+  document.getElementById('si-pain').style.color=sd.pt;
+  document.getElementById('si-desc').textContent=sd.desc||sd.d;
+  document.getElementById('si-meta').textContent=`⏱ 约${sd.tm} · ${sd.lvl}难度`;
+  document.getElementById('si-bg').style.background=sd.bg;
+
+  // Scene canvas — draw CSS illustration
+  drawSceneCanvas(sd);
+
+  intro.classList.add('on');
+}
+
+function drawSceneCanvas(sd){
+  const canvas=document.getElementById('si-canvas');
+  const el=canvas;
+  // Each scene gets a custom CSS-drawn illustration
+  const illustrations={
+    meeting:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="display:flex;gap:6px;margin-top:10px;opacity:.4;">
+        <div style="width:40px;height:3px;border-radius:2px;background:${sd.pt};animation:barPulse 1.5s ease infinite"></div>
+        <div style="width:60px;height:3px;border-radius:2px;background:${sd.pt};animation:barPulse 1.5s ease infinite .2s"></div>
+        <div style="width:30px;height:3px;border-radius:2px;background:${sd.pt};animation:barPulse 1.5s ease infinite .4s"></div>
+      </div>
+      <div style="position:absolute;font-size:14px;opacity:.15;top:20px;left:30px">📊</div>
+      <div style="position:absolute;font-size:14px;opacity:.15;top:40px;right:25px">📋</div>
+      <div style="position:absolute;font-size:16px;opacity:.1;bottom:30px;left:20px">💻</div>
+      <div style="position:absolute;font-size:16px;opacity:.1;bottom:25px;right:30px">👥</div>
+    </div>`,
+    interview:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="display:flex;gap:12px;margin-top:12px;">
+        <div style="width:50px;height:70px;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden;">
+          <div style="position:absolute;bottom:0;width:100%;height:40%;background:rgba(255,255,255,.05);border-top:2px solid ${sd.pt}"></div>
+        </div>
+        <div style="width:50px;height:70px;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden;">
+          <div style="position:absolute;bottom:0;width:100%;height:30%;background:rgba(255,255,255,.05);border-top:2px solid ${sd.pt}"></div>
+        </div>
+        <div style="width:50px;height:70px;border-radius:6px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden;">
+          <div style="position:absolute;bottom:0;width:100%;height:60%;background:rgba(255,255,255,.05);border-top:2px solid ${sd.pt}"></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--t3);margin-top:8px;">📄 简历 · 项目 · 薪资</div>
+    </div>`,
+    smalltalk:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="margin-top:8px;position:relative;">
+        <div style="width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.03);border:2px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:30px;">☕</div>
+        <div style="position:absolute;top:-8px;left:-12px;font-size:18px;animation:steamFloat 2s ease-in-out infinite;">💨</div>
+        <div style="position:absolute;top:-5px;right:-15px;font-size:14px;animation:steamFloat 2s ease-in-out infinite .5s;">💨</div>
+      </div>
+    </div>`,
+    phone:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="display:flex;gap:3px;margin-top:12px;opacity:.4;">
+        <div style="width:4px;height:30px;border-radius:2px;background:${sd.pt};animation:equalizer 1s ease infinite"></div>
+        <div style="width:4px;height:20px;border-radius:2px;background:${sd.pt};animation:equalizer 1s ease infinite .3s"></div>
+        <div style="width:4px;height:40px;border-radius:2px;background:${sd.pt};animation:equalizer 1s ease infinite .5s"></div>
+        <div style="width:4px;height:25px;border-radius:2px;background:${sd.pt};animation:equalizer 1s ease infinite .2s"></div>
+        <div style="width:4px;height:15px;border-radius:2px;background:${sd.pt};animation:equalizer 1s ease infinite .7s"></div>
+      </div>
+    </div>`,
+    present:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="margin-top:8px;width:100px;height:60px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--t3);">SLIDES</div>
+      <div style="font-size:11px;color:var(--t3);margin-top:6px;">🎙 聚光灯下的你</div>
+    </div>`,
+    travel:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="font-size:20px;opacity:.15;animation:planeFly 4s ease-in-out infinite;position:absolute;top:40px;left:calc(50% - 60px);">✈️</div>
+      <div style="font-size:14px;opacity:.1;position:absolute;bottom:40px;left:30px">🏨</div>
+      <div style="font-size:14px;opacity:.1;position:absolute;bottom:30px;right:25px">🗺</div>
+    </div>`,
+    negotiate:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="display:flex;gap:16px;margin-top:10px;">
+        <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.03);border:2px solid ${sd.pt};display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.4;">←</div>
+        <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.03);border:2px solid ${sd.pt};display:flex;align-items:center;justify-content:center;font-size:20px;opacity:.4;">→</div>
+      </div>
+      <div style="font-size:11px;color:var(--t3);margin-top:6px;">⚖ 说服与被说服</div>
+    </div>`,
+    dating:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;filter:drop-shadow(0 0 20px ${sd.pt})">${sd.e}</div>
+      <div style="font-size:16px;opacity:.2;position:absolute;top:50px;animation:heartBeat 1s ease-in-out infinite;">💗</div>
+      <div style="font-size:12px;opacity:.15;position:absolute;top:70px;left:60px;animation:heartBeat 1s ease-in-out infinite .3s;">💗</div>
+      <div style="font-size:14px;opacity:.12;position:absolute;top:55px;right:55px;animation:heartBeat 1s ease-in-out infinite .6s;">💗</div>
+    </div>`,
+    custom:`<div style="text-align:center;position:relative;height:220px;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+      <div style="font-size:80px;animation:siFloat 3s ease-in-out infinite;">✨</div>
+    </div>`,
+  };
+  el.innerHTML=illustrations[sd.id]||illustrations['custom'];
+}
+
+function rerollScene(){
+  const others=scenes.filter(s=>!pendingScene||s.id!==pendingScene.id);
+  showSceneIntro(others[Math.floor(Math.random()*others.length)]);
+}
+
+function startSceneIntro(){
+  if(!pendingScene){startScene('meeting');return;}
+  const sd=pendingScene;
+  document.getElementById('scene-intro').classList.remove('on');
+  const cd=document.getElementById('countdown-overlay');
+  const cdNum=document.getElementById('countdown-num');
+  cd.classList.add('on');
+  let n=3;
+  cdNum.textContent=n;
+  cdNum.style.animation='none';cdNum.offsetHeight;cdNum.style.animation='cdPop .5s ease-out';
+  const iv=setInterval(()=>{
+    n--;
+    if(n<=0){clearInterval(iv);cd.classList.remove('on');startScene(sd.id);}
+    else{cdNum.textContent=n;cdNum.style.animation='none';cdNum.offsetHeight;cdNum.style.animation='cdPop .5s ease-out';}
+  },700);
+}
+
+// ===== START SCENE =====
+function startScene(id){
+  curScene=id;
+  const sd=scenes.find(s=>s.id===id)||{n:'自定义场景',tm:'?',e:'✨'};
+  document.getElementById('cs-name').textContent=sd.e+' '+sd.n;
+  document.getElementById('cs-detail').textContent=`AI Coach · 费曼式引导 · 约${sd.tm}`;
+  msgs=JSON.parse(JSON.stringify(preChat[id]||preChat['custom']));
+  hp=5;rChat();rQuick();rHearts();go('chat');
+  xp+=10;updateXp();
+  showToast('✨ +10 XP · 开始新场景！');
+  pendingScene=null;
+}
+
+function startFreeScene(){
+  const text=document.getElementById('free-inp').value.trim();
+  if(!text){showToast('请先描述你想练的场景~');return;}
+  curScene='custom';
+  document.getElementById('cs-name').textContent='✨ '+text.slice(0,12)+(text.length>12?'…':'');
+  document.getElementById('cs-detail').textContent='AI 即时生成 · 你的专属场景';
+  msgs=[{r:'sys',t:`✨ ${text}`},{r:'ai',t:`Got it! Let's practice: <em>"${text}"</em>. Ready? 😊`}];
+  hp=5;rChat();rQuick();rHearts();go('chat');
+  document.getElementById('free-inp').value='';
+  xp+=10;updateXp();showToast('✨ +10 XP · 开始自定义场景！');
+}
+
+// ===== SEND MESSAGE + SCORE =====
+function sendMsg(){
+  const inp=document.getElementById('chat-inp');
+  const text=inp.value.trim();
+  if(!text)return;
+  msgs.push({r:'me',t:text});inp.value='';rChat();
+  xp+=5;updateXp();spawnXpPop('+5 XP');
+
+  const score=getScore(text);
+  const short=text.split(/\s+/).length<3;
+
+  setTimeout(()=>{
+    const replies={
+      meeting:[{t:"Good! Could you be more <span class=\"tw\" data-w=\"specific\" data-m=\"具体的\" data-p=\"/spəˈsɪfɪk/\" onclick=\"showWord(event,this)\">specific</span>? What did your team <span class=\"tw\" data-w=\"achieve\" data-m=\"完成/达成\" data-p=\"/əˈtʃiːv/\" onclick=\"showWord(event,this)\">achieve</span>?"}],
+      interview:[{t:"Interesting! And what did you <span class=\"tw\" data-w=\"learn\" data-m=\"学到\" data-p=\"/lɜːrn/\" onclick=\"showWord(event,this)\">learn</span> from that?"}],
+      smalltalk:[{t:"Sounds fun! Was it your first time?"}],
+      phone:[{t:"I see. Let me check <span class=\"tw\" data-w=\"availability\" data-m=\"可用性/空房\" data-p=\"/əˌveɪləˈbɪləti/\" onclick=\"showWord(event,this)\">availability</span> for you."}],
+      present:[{t:"Great point! Do you have any <span class=\"tw\" data-w=\"data\" data-m=\"数据\" data-p=\"/ˈdeɪtə/\" onclick=\"showWord(event,this)\">data</span> to back that up?"}],
+      travel:[{t:"We have a flight at 8 AM. Is that <span class=\"tw\" data-w=\"suitable\" data-m=\"合适的\" data-p=\"/ˈsuːtəbl/\" onclick=\"showWord(event,this)\">suitable</span>?"}],
+      negotiate:[{t:"I appreciate your <span class=\"tw\" data-w=\"honesty\" data-m=\"坦诚\" data-p=\"/ˈɒnɪsti/\" onclick=\"showWord(event,this)\">honesty</span>. Can we meet in the middle?"}],
+      dating:[{t:"That sounds <span class=\"tw\" data-w=\"fascinating\" data-m=\"迷人的\" data-p=\"/ˈfæsɪneɪtɪŋ/\" onclick=\"showWord(event,this)\">fascinating</span>! Tell me more!"}],
+      custom:[{t:"Interesting! Tell me more about that."}],
+    };
+    const pool=replies[curScene]||replies['custom'];
+    const reply=pool[Math.floor(Math.random()*pool.length)];
+    // Insert score card BEFORE the AI reply
+    msgs.push({r:'score',score:score});
+    msgs.push({r:'ai',t:reply.t});
+    if(short){msgs.push({r:'fh',t:'试试说得更详细一点！比如加上"because..."或者一个例子 💪'});}
+    rChat();
+    // Celebration for high scores
+    if(score>=85){celebrate(`${score>=95?'👑':'⭐'} ${score}分!`);}
+  },600+Math.random()*400);
+}
+
+function handleQuick(act){
+  if(act.includes('翻译')){showToast('📝 翻译：正在生成...');}
+  else if(act.includes('帮')||act.includes('教')){msgs.push({r:'fh',t:'💡 试试用简单句子表达：用 "I think..." 开头'});rChat();}
+  else if(act.includes('听')){showToast('🔊 正在重播...');}
+  else if(act.includes('慢')){showToast('🔊 Coach 说得更慢更清楚了');}
+  else{msgs.push({r:'fh',t:'不着急！用你会的词先说出来，不追求完美 😊'});rChat();}
+}
+
+function showWord(e,el){
+  e.stopPropagation();
+  curWord={w:el.dataset.w,m:el.dataset.m,p:el.dataset.p||'',s:el.closest('.bub')?.textContent||'',sid:curScene};
+  document.getElementById('sw-word').textContent=curWord.w;
+  document.getElementById('sw-ph').textContent=curWord.p;
+  document.getElementById('sw-mn').textContent=curWord.m;
+  document.getElementById('sw-ctx').innerHTML=`📌 原文语境<br>"${curWord.s}"`;
+  const btn=document.getElementById('sw-save');
+  if(isSaved(curWord.sid,curWord.w)){
+    btn.textContent='✓ 已在单词本';btn.className='btn';btn.style.background='var(--bg3)';btn.style.color='var(--green)';
+    btn.onclick=()=>showToast('已在单词本中~');
+  }else{
+    btn.textContent='📖 加入单词本 +10XP';btn.className='btn btn-glow';
+    btn.onclick=saveWord;
+  }
+  document.getElementById('sheet-bg').style.display='flex';
+}
+
+function closeSheet(){document.getElementById('sheet-bg').style.display='none';curWord=null;}
+function isSaved(sid,w){const g=notebook.find(x=>x.sid===sid);return g?g.items.some(i=>i.ws.some(ww=>ww.w===w)):false;}
+
+function saveWord(){
+  if(!curWord)return;
+  const{w,m,p,s,sid}=curWord;
+  if(isSaved(sid,w)){showToast('已在单词本中~');return;}
+  let g=notebook.find(x=>x.sid===sid);
+  if(!g){const sd=scenes.find(x=>x.id===sid)||{e:'📝',n:sid};g={sid,si:sd.e,sn:sd.n,items:[]};notebook.unshift(g);}
+  let item=g.items.find(i=>i.s===s);
+  if(item){item.ws.push({w,m,p,ok:false});}
+  else{g.items.unshift({s,ws:[{w,m,p,ok:false}],d:new Date().toISOString().split('T')[0]});}
+  closeSheet();
+  xp+=10;updateXp();spawnXpPop('+10 XP 📖');showToast('📖 已加入单词本 +10XP！');celebrate('📖 +1');
+  rNb(nbFilter);
+}
+
+function toggleOk(sid,ii,w){
+  const g=notebook.find(x=>x.sid===sid);if(!g)return;
+  const wd=g.items[ii]?.ws.find(x=>x.w===w);
+  if(wd){wd.ok=!wd.ok;if(wd.ok){xp+=15;updateXp();spawnXpPop('+15 XP 🎉');celebrate('🎉 掌握!');}rNb(nbFilter);}
+}
+
+function reviewItem(sid,ii){startScene(sid);}
+
+function toggleNbMode(){
+  nbMode=nbMode==='scene'?'recent':'scene';
+  document.getElementById('nb-mode-btn').textContent=nbMode==='scene'?'按场景分组':'按时间排序';
+  rNb(nbFilter);
+}
+
+function toggleMic(){
+  isRecording=!isRecording;
+  const btn=document.getElementById('mic-btn');
+  if(isRecording){btn.classList.add('rec');btn.textContent='⏹';showToast('🎤 正在聆听...');}
+  else{btn.classList.remove('rec');btn.textContent='🎤';showToast('✅ 语音识别完成（模拟）');}
+}
+
+function playSound(){showToast('🔊 播放发音中...');}
+
+function updateXp(){
+  const bad=document.getElementById('level-xp');
+  if(!bad)return;
+  const lr=document.getElementById('lr-fill');
+  if(!lr)return;
+}
+
+function spawnXpPop(text){
+  const el=document.createElement('div');el.className='xp-pop';el.textContent=text;
+  el.style.left=(160+Math.random()*80)+'px';el.style.top='340px';
+  document.body.appendChild(el);setTimeout(()=>el.remove(),1200);
+}
+
+function celebrate(text){
+  const el=document.getElementById('celebrate');
+  const colors=['#FFD93D','#FF6B6B','#6C5CE7','#00D2A0','#48DBFB','#FF8E8E','#A78BFA'];
+  el.innerHTML=`<div class="celeb-text">${text}</div>`+Array.from({length:40},(_,i)=>`<div class="particle" style="left:${Math.random()*100}%;top:${20+Math.random()*30}%;background:${colors[i%colors.length]};animation-delay:${Math.random()*.6}s;animation-duration:${.8+Math.random()*1}s;width:${6+Math.random()*10}px;height:${6+Math.random()*10}px;"></div>`).join('');
+  el.classList.add('show');setTimeout(()=>{el.classList.remove('show');el.innerHTML='';},1600);
+}
+
+function go(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById(screen).classList.add('on');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  const tabMap={home:0,chat:1,notebook:2,achievements:3};
+  document.querySelectorAll('.tab-bar').forEach(tb=>{
+    tb.querySelectorAll('.tab').forEach((t,i)=>{if(i===tabMap[screen])t.classList.add('on');});
+  });
+  if(screen==='notebook')rNb(nbFilter);
+  if(screen==='achievements')rAch();
+  document.querySelectorAll('[id^="tab-chat"]').forEach(t=>t.style.display=screen==='chat'?'inline-flex':'none');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// Additional CSS for scene canvas animations
+const extraStyle=document.createElement('style');
+extraStyle.textContent=`
+  @keyframes siFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-15px)}}
+  @keyframes barPulse{0%,100%{opacity:1}50%{opacity:.4}}
+  @keyframes steamFloat{0%,100%{transform:translateY(0) scale(1);opacity:.3}50%{transform:translateY(-10px) scale(1.5);opacity:.1}}
+  @keyframes equalizer{0%,100%{height:15px}50%{height:35px}}
+  @keyframes planeFly{0%,100%{transform:translateX(0) rotate(-10deg)}50%{transform:translateX(40px) rotate(5deg)}}
+  @keyframes heartBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
+  @keyframes cdPop{0%{transform:scale(2);opacity:0}50%{transform:scale(.9);opacity:1}100%{transform:scale(1);opacity:1}}
+`;
+document.head.appendChild(extraStyle);
+
+// Init
+rScenes();rPreviewBanners();rNb();rAch();
+</script>
+</body>
+</html>

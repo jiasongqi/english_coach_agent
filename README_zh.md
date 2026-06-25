@@ -14,10 +14,13 @@
 
 - **多 Agent 架构**：教练、评估官、记忆管理三个 Agent 协同工作
 - **自适应学习引擎**：SM-2 + ML 混合间隔复习，知识图谱驱动推荐
-- **场景化学习**：练习真实场景（餐厅点餐、超市购物等）
+- **场景化学习**：练习真实场景（餐厅点餐、咖啡店、超市购物、自我介绍）
 - **自适应难度**：根据表现自动调整等级（L1-L4）
 - **进度追踪**：掌握度追踪、错误分析、学习事件日志
 - **选择模式**：L1 学员获得 A/B/C 选项；L2+ 允许自由输入
+- **H5 前端**：React + TypeScript PWA，对话式 UI、场景卡片、进度仪表盘
+- **API 服务**：FastAPI + WebSocket 实时前后端通信
+- **双入口**：CLI 快速测试，H5 Web 应用面向终端用户
 
 ## 自适应闭环
 
@@ -35,7 +38,7 @@ Observe → Evaluate → Adapt → Practice → Re-evaluate
 
 ```
 english_coach_agent/
-├── app.py                          # 入口文件
+├── app.py                          # CLI 入口文件
 ├── orchestrator.py                 # 状态机编排器
 ├── requirements.txt                # 依赖
 ├── memory_schema.json              # 记忆 Schema 模板
@@ -54,8 +57,18 @@ english_coach_agent/
 │   ├── recommender.py              # 规则推荐引擎
 │   ├── policy.py                   # LearningPolicy 配置
 │   └── ef_adjuster.py              # ML 调节器
+├── api/                            # FastAPI 后端
+│   ├── server.py                   # API 服务入口
+│   ├── ws_handler.py               # WebSocket /ws/practice
+│   └── routes/
+│       ├── scene.py                # GET /api/scenes
+│       ├── progress.py             # GET /api/progress
+│       └── user.py                 # GET /api/user
 ├── scenes/
-│   └── restaurant_l1.yaml          # 场景定义（含进度）
+│   ├── restaurant_l1.yaml          # 餐厅点餐
+│   ├── self_introduction_l1.yaml   # 自我介绍
+│   ├── supermarket_shopping_l1.yaml # 超市购物
+│   └── coffee_shop_l1.yaml         # 咖啡店点单
 ├── prompts/
 │   ├── coach_prompt.md             # 教练 System Prompt
 │   └── evaluator_prompt.md         # 评估官 System Prompt
@@ -64,19 +77,28 @@ english_coach_agent/
 │   ├── mastery.json
 │   ├── mistake.json
 │   └── learning_event.jsonl
-└── tools/
-    └── translation_detector.py     # 翻译腔检测
+├── tools/
+│   └── translation_detector.py     # 翻译腔检测
+└── frontend/                       # React H5 前端
+    └── src/
+        ├── pages/                  # 首页、练习、进度、设置
+        ├── components/             # 对话、场景、反馈、进度组件
+        ├── stores/                 # Zustand 状态管理
+        ├── services/               # API、WebSocket、TTS 客户端
+        └── types/                  # TypeScript 类型定义
 ```
 
 ## 快速开始
 
-### 1. 安装依赖
+### 方式一：CLI 模式
+
+#### 1. 安装依赖
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 2. 配置 API Key
+#### 2. 配置 API Key
 
 编辑 `agents/coach_agent.py` 和 `agents/evaluator_agent.py`：
 
@@ -85,11 +107,31 @@ XIAOMI_API_KEY = "你的 API Key"
 XIAOMI_BASE_URL = "https://你的 API 地址/v1"
 ```
 
-### 3. 运行
+#### 3. 运行
 
 ```bash
 python app.py
 ```
+
+### 方式二：Web 模式（H5 前端 + API 服务）
+
+#### 1. 启动 API 服务
+
+```bash
+python -m api.server              # 默认 :8000
+```
+
+#### 2. 启动前端开发服务器
+
+```bash
+cd frontend
+npm install
+VITE_USE_MOCK=false VITE_WS_URL=ws://localhost:8000 npm run dev
+```
+
+#### 3. 打开浏览器
+
+访问 http://localhost:5173
 
 ## 使用方法
 

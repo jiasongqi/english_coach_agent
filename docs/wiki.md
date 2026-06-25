@@ -15,6 +15,12 @@
 - [7. 知识图谱](#7-知识图谱)
 - [8. 等级系统](#8-等级系统)
 - [9. 配置说明](#9-配置说明)
+- [10. API Server](#10-api-server后端服务)
+- [11. 前端 (H5)](#11-前端h5)
+- [12. 场景系统](#12-场景系统)
+- [13. 会话总结](#13-会话总结)
+- [14. 连续学习 (Streak)](#14-连续学习-streak)
+- [15. 每日任务](#15-每日任务)
 
 ---
 
@@ -197,21 +203,18 @@ adaptive/
 ```python
 @dataclass
 class LearningPolicy:
-    # 升降级阈值
-    upgrade_threshold: float = 0.8      # 升级阈值
-    downgrade_threshold: float = 0.5    # 降级阈值
-    consecutive_success: int = 3        # 连续成功次数
-    consecutive_fail: int = 2           # 连续失败次数
-    
-    # SM-2 参数
-    sm2_initial_ef: float = 2.5         # 初始 easiness factor
-    sm2_min_ef: float = 1.3             # 最小 easiness factor
-    sm2_max_interval: int = 365         # 最大间隔天数
-    
-    # 推荐阈值
-    error_threshold: float = 0.3        # 错误阈值
-    mastery_threshold: float = 0.7      # 掌握阈值
+    promotion_threshold: float = 0.8   # 升级阈值
+    demotion_threshold: float = 0.3    # 降级阈值
+    initial_easiness: float = 2.5      # SM-2 初始 easiness factor
+    minimum_interval: int = 1          # 最小复习间隔（天）
+    maximum_interval: int = 60         # 最大复习间隔（天）
 ```
+
+**验证规则**：
+- `promotion_threshold` 必须 > `demotion_threshold`
+- `initial_easiness` 必须 >= 1.3
+- `minimum_interval` 必须 >= 1
+- `maximum_interval` 必须 >= `minimum_interval`
 
 ### 4.3 ef_adjuster.py — ML 调节器
 
@@ -297,20 +300,38 @@ thank ──→ Thank you. ──→ restaurant_l1
 
 ### 4.7 engine.py — 自适应引擎
 
-**AdaptiveEngine 门面**：5 步自适应闭环 + 持久化
+**AdaptiveEngine 门面**：统一 `adapt()` 方法完成 5 步闭环 + 持久化
 
-**方法**：
+**核心方法**：
 ```python
 class AdaptiveEngine:
-    def observe(eval_result: EvaluationResult)    # 步骤 1：接收评估结果
-    def evaluate(mastery_updates: dict)           # 步骤 2：更新 mastery
-    def adapt(mastery_data: dict)                 # 步骤 3：升降级 + 调度
-    def practice(knowledge_graph, error_profile)  # 步骤 4：推荐下一练习
-    def re_evaluate()                             # 步骤 5：进入下一轮
-    
-    def run_cycle(user_input, eval_result)        # 执行完整闭环
-    def save_state()                              # 持久化状态
-    def load_state()                              # 加载状态
+    def adapt(eval_result, mastery_state) -> AdaptiveDecision
+    # 内部 5 步：
+    #   1. Apply mastery deltas from evaluation
+    #   2. Track session errors
+    #   3. Check promotion/demotion thresholds
+    #   4. Update spaced repetition schedule (SM-2 + ML)
+    #   5. Generate recommendations
+
+    def save_state(memory_agent)   # 持久化到 adaptive_schedule.json + knowledge_graph.json
+    def load_state(memory_agent)   # 从 JSON 恢复状态
+```
+
+**返回值 AdaptiveDecision**：
+```python
+@dataclass
+class AdaptiveDecision:
+    difficulty_changes: List[DifficultyChange]  # 升降级事件
+    pending_reviews: List[ReviewItem]           # 待复习项
+    recommendations: List[Recommendation]       # 推荐列表
+    updated_mastery: Dict[str, float]           # 更新后的掌握度
+```
+
+**持久化文件**：
+```
+memory/
+├── adaptive_schedule.json   # review_items, review_history, ef_model, session_errors
+└── knowledge_graph.json     # 图谱节点 + 边
 ```
 
 ---
@@ -381,10 +402,14 @@ progression:
 
 ```
 memory/
-├── profile.json          # 用户画像
-├── mastery.json          # 掌握度
-├── mistake.json          # 错误画像
-└── learning_event.jsonl  # 学习事件日志
+├── profile.json              # 用户画像
+├── mastery.json              # 掌握度
+├── mistake.json              # 错误画像
+├── learning_event.jsonl      # 学习事件日志
+├── adaptive_schedule.json    # SM-2 调度 + EF 模型 + 会话错误
+├── knowledge_graph.json      # 知识图谱持久化
+├── streak.json               # 连续学习天数 + 里程碑
+└── daily_tasks.json          # 每日任务缓存
 ```
 
 ### 6.2 掌握度 (mastery.json)
@@ -576,6 +601,301 @@ policy = LearningPolicy(
 
 编辑 `prompts/coach_prompt.md` 和 `prompts/evaluator_prompt.md` 自定义 Agent 行为。
 
+### 9.6 API Server 配置
+
+```bash
+# 默认启动（端口 8000）
+python -m api.server
+
+# 自定义端口
+python -m api.server --port 3000
+
+# 自定义绑定地址
+python -m api.server --host 127.0.0.1 --port 3000
+```
+
+前端连接配置（`frontend/.env`）：
+
+```env
+VITE_USE_MOCK=false
+VITE_WS_URL=ws://localhost:8000
+```
+
+---
+
+## 10. API Server（后端服务）
+
+### 10.1 架构
+
+```
+api/
+├── server.py           # FastAPI 入口，CORS，路由注册
+├── ws_handler.py       # WebSocket /ws/practice 处理器
+└── routes/
+    ├── scene.py        # GET /api/scenes, GET /api/scenes/{id}
+    ├── progress.py     # GET /api/progress
+    └── user.py         # GET /api/user, GET /api/user/memory
+```
+
+### 10.2 REST API
+
+| 方法 | 路径 | 描述 |
+|------|------|------|
+| GET | `/api/scenes` | 场景列表（自动扫描 scenes/ 目录） |
+| GET | `/api/scenes/{id}` | 场景详情（camelCase 格式） |
+| GET | `/api/progress` | 学习进度统计（mastery/errors/vocab） |
+| GET | `/api/user` | 用户基本信息 |
+| GET | `/api/user/memory` | 用户记忆（词汇/语法/错误分类） |
+| GET | `/api/streak` | 连续学习数据 |
+| POST | `/api/streak/checkin` | 手动打卡 |
+| GET | `/api/daily-tasks` | 每日微任务 |
+| POST | `/api/daily-tasks/{task_id}/complete` | 完成任务 + 自动打卡 |
+| GET | `/api/health` | 健康检查 |
+
+### 10.3 WebSocket 协议
+
+端点：`/ws/practice`
+
+**Client → Server 消息：**
+
+```typescript
+{ type: 'start', sceneId: string }         // 开始会话
+{ type: 'user_input', text: string }        // 自由输入
+{ type: 'user_choice', choice: 'A'|'B'|'C', text: string }  // 选择题
+{ type: 'end' }                             // 结束会话
+```
+
+**Server → Client 消息：**
+
+```typescript
+{ type: 'session_started', sessionId, mode }       // 会话创建
+{ type: 'evaluation', pass, mistakes, scores, ... } // 评估结果
+{ type: 'coach_reply', text, choices, metadata }    // 教练回复
+{ type: 'error', code, message }                    // 错误
+{ type: 'session_ended', reason }                   // 会话结束
+```
+
+### 10.4 数据流
+
+```
+前端 wsClient
+    │
+    ▼ WebSocket
+api/ws_handler.py
+    │
+    ├─ EvaluatorAgent.reply()  →  evaluation 消息
+    ├─ AdaptiveEngine.adapt()  →  自适应决策
+    ├─ MemoryAgent.reply()     →  持久化
+    └─ CoachAgent.reply()      →  coach_reply 消息
+```
+
+---
+
+## 11. 前端（H5）
+
+### 11.1 技术栈
+
+- React + TypeScript + Vite
+- Zustand 状态管理
+- CSS Modules 样式隔离
+- PWA 支持（Service Worker）
+
+### 11.2 目录结构
+
+```
+frontend/src/
+├── pages/
+│   ├── Home/           # 首页：场景选择
+│   ├── Practice/       # 练习页：对话交互
+│   ├── Progress/       # 进度页：学习数据
+│   └── Settings/       # 设置页
+├── components/
+│   ├── chat/           # ChatBubble, ChatWindow
+│   ├── scene/          # SceneCard, SceneProgressBar
+│   ├── feedback/       # ImprovementTip, SceneCompleteCard
+│   ├── progress/       # MasteryRing, VocabList, StreakBadge
+│   └── shared/         # TTSButton, LoadingSpinner
+├── stores/             # Zustand stores
+├── services/           # API client, WebSocket client, TTS
+├── hooks/              # useAutoScroll, useTTS
+├── types/              # TypeScript 类型（与后端对齐）
+└── mocks/              # MSW mock（开发用）
+```
+
+### 11.3 开发模式
+
+```bash
+cd frontend
+npm install
+npm run dev         # Vite dev server :5173（默认 mock 模式）
+
+# 连接真实后端
+VITE_USE_MOCK=false VITE_WS_URL=ws://localhost:8000 npm run dev
+```
+
+### 11.4 构建部署
+
+```bash
+npm run build       # 输出到 frontend/dist/
+# dist/ 可直接部署到 Vercel / Cloudflare Pages / Nginx
+```
+
+---
+
+## 12. 场景系统
+
+### 12.1 当前场景列表
+
+| 场景 ID | 名称 | 等级 | 目标 |
+|---------|------|------|------|
+| restaurant_l1 | Fast Food Ordering | L1 | 点餐 + 饮料 + 确认价格 |
+| self_introduction_l1 | Self Introduction | L1 | 自我介绍（姓名/职业/爱好） |
+| supermarket_shopping_l1 | Supermarket Shopping | L1 | 找商品 + 问价格 |
+| coffee_shop_l1 | Coffee Shop | L1 | 点咖啡 + 问价格 |
+
+### 12.2 场景定义结构
+
+```yaml
+scene_id: "coffee_shop_l1"
+name: "Coffee Shop"
+level: "L1"
+goal: "Order a coffee and ask for the price"
+difficulty: "basic"
+required_patterns: ["I'd like ...", "How much ..."]
+required_words: ["coffee", "price"]
+mode: "choice"
+dialogue_script: [...]
+progression: [...]
+success_condition: { patterns_matched: 2, words_matched: 2, max_rounds: 6 }
+```
+
+### 12.3 添加新场景
+
+1. 在 `scenes/` 目录创建 YAML 文件
+2. 定义 `dialogue_script`（Coach 对话脚本）
+3. 定义 `progression`（步骤推进条件）
+4. CLI 和 API 自动发现，无需修改代码
+
+---
+
+## 13. 会话总结
+
+### 13.1 概述
+
+SessionSummaryGenerator 在场景完成时自动生成中文学习总结，无需 LLM 调用。
+
+### 13.2 数据结构
+
+```python
+@dataclass
+class SessionSummary:
+    session_id: str                    # 会话 ID
+    duration_seconds: int              # 练习时长
+    new_words_learned: List[str]       # 本次学会的词汇
+    patterns_practiced: List[str]      # 练习的句型
+    improvements: List[Improvement]    # 掌握度提升项
+    encouragement_zh: str              # 中文鼓励语
+    shareable_sentence: Optional[str]  # "今天学会的句子"
+    streak_days: int                   # 连续学习天数
+    new_milestones: List[int]          # 新达成的里程碑
+```
+
+### 13.3 生成逻辑
+
+1. 对比会话前后的 mastery snapshot，找出提升项
+2. 从 learning_events 提取新词汇和练习句型
+3. 模板拼接生成可分享句子（如 "I'd like a pizza, please."）
+4. 根据连续天数选择鼓励语（通用 / 里程碑专属）
+
+### 13.4 鼓励语模板
+
+| 连续天数 | 鼓励语 |
+|----------|--------|
+| 3 天 | 连续3天学习，你开始养成好习惯了！🌱 |
+| 7 天 | 一周不间断！你太棒了！🏅 |
+| 14 天 | 两周坚持，你的毅力令人佩服！💎 |
+| 30 天 | 一个月！你已经是英语学习达人了！🏆 |
+
+---
+
+## 14. 连续学习 (Streak)
+
+### 14.1 概述
+
+StreakManager 追踪用户每日学习连续性，支持里程碑成就系统。
+
+### 14.2 打卡规则
+
+- 同一天重复打卡 → 无操作
+- 连续打卡 → streak +1
+- 中断 1 天以上 → streak 重置为 1
+
+### 14.3 里程碑
+
+```python
+MILESTONES = [3, 7, 14, 30, 60, 100, 200, 365]
+```
+
+### 14.4 持久化
+
+存储于 `memory/streak.json`：
+
+```json
+{
+  "current_streak": 7,
+  "longest_streak": 14,
+  "last_checkin_date": "2026-06-16",
+  "total_days_learned": 30,
+  "milestones_achieved": [3, 7, 14]
+}
+```
+
+### 14.5 触发方式
+
+- **自动**：完成每日任务时自动打卡（`POST /api/daily-tasks/{id}/complete`）
+- **手动**：`POST /api/streak/checkin`
+- **CLI**：场景完成时自动调用 `streak_manager.checkin()`
+
+---
+
+## 15. 每日任务
+
+### 15.1 概述
+
+DailyTaskGenerator 基于 SM-2 调度 + 知识图谱自动生成每日微任务，帮助用户保持学习节奏。
+
+### 15.2 任务类型
+
+| 类型 | 来源 | 说明 |
+|------|------|------|
+| `review` | SM-2 pending reviews | 到期复习项 |
+| `learn_new` | mastery < 0.3 的薄弱项 | 新学内容 |
+| `challenge` | mastery 0.5-0.8 的进阶项 | 巩固挑战 |
+
+### 15.3 约束
+
+- 最多 3 个任务/天
+- 总时长 ≤ 10 分钟
+- 同一天幂等（重复请求返回缓存结果）
+
+### 15.4 冷启动
+
+新用户无数据时使用默认任务：
+
+```python
+_COLD_START_TASKS = [
+    DailyTask(title_zh="学习：自我介绍", scene_id="self_introduction_l1"),
+    DailyTask(title_zh="学习：餐厅点餐", scene_id="restaurant_l1"),
+]
+```
+
+### 15.5 API
+
+```
+GET  /api/daily-tasks                  → 获取今日任务
+POST /api/daily-tasks/{task_id}/complete → 完成任务 + 自动打卡
+```
+
 ---
 
 ## 附录
@@ -594,16 +914,18 @@ policy = LearningPolicy(
 
 | 命令 | 描述 |
 |------|------|
-| `/scene [name]` | 切换场景 |
-| `/level [L1-L4]` | 调整等级 |
-| `/status` | 查看进度 |
+| `/scene [name]` | 切换场景（无参数则列出可用场景） |
+| `/scenes` | 列出所有可用场景 |
+| `/level [L1-L4]` | 调整等级（无参数则显示当前等级） |
+| `/status` | 查看学习进度（mastery bars + 错误画像） |
+| `/help` | 显示帮助信息 |
 | `quit` / `exit` | 退出 |
 
 ### C. 文件说明
 
 | 文件 | 描述 |
 |------|------|
-| `app.py` | 入口文件 |
+| `app.py` | CLI 入口文件 |
 | `orchestrator.py` | 状态机编排器 |
 | `models/schema.py` | 数据类定义 |
 | `agents/coach_agent.py` | 教练 Agent |
@@ -617,6 +939,17 @@ policy = LearningPolicy(
 | `adaptive/ef_adjuster.py` | ML 调节器 |
 | `scenes/*.yaml` | 场景定义 |
 | `prompts/*.md` | Prompt 模板 |
+| `api/server.py` | FastAPI 服务入口 |
+| `api/ws_handler.py` | WebSocket 会话处理器 |
+| `api/routes/scene.py` | 场景 API |
+| `api/routes/progress.py` | 进度 API |
+| `api/routes/user.py` | 用户 API |
+| `api/routes/streak.py` | 连续学习 API |
+| `api/routes/daily_tasks.py` | 每日任务 API |
+| `adaptive/session_summary.py` | 会话总结生成器 |
+| `adaptive/streak.py` | 连续学习管理器 |
+| `adaptive/daily_tasks.py` | 每日任务生成器 |
+| `frontend/` | React H5 前端 |
 
 ### D. SM-2 算法
 

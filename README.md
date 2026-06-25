@@ -16,10 +16,13 @@ An AI-powered English speaking coach that helps beginners practice everyday conv
 
 - **Multi-Agent Architecture**: Coach, Evaluator, and Memory agents working together
 - **Adaptive Learning Engine**: SM-2 + ML hybrid spaced repetition with knowledge graph
-- **Scene-Based Learning**: Practice real-world scenarios (restaurant ordering, supermarket shopping, etc.)
+- **Scene-Based Learning**: Practice real-world scenarios (restaurant, coffee shop, supermarket, self-introduction)
 - **Adaptive Difficulty**: Automatic level adjustment (L1-L4) based on performance
 - **Progress Tracking**: Mastery tracking, error analysis, and learning event logging
 - **Choice Mode**: L1 learners get A/B/C options; L2+ allows free input
+- **H5 Frontend**: React + TypeScript PWA with chat UI, scene cards, progress dashboard
+- **API Server**: FastAPI + WebSocket for real-time frontend-backend communication
+- **Dual Interface**: CLI for quick testing, H5 web app for end users
 
 ### Adaptive Loop
 
@@ -37,7 +40,7 @@ Observe → Evaluate → Adapt → Practice → Re-evaluate
 
 ```
 english_coach_agent/
-├── app.py                          # Entry point
+├── app.py                          # CLI entry point
 ├── orchestrator.py                 # State machine orchestrator
 ├── requirements.txt                # Dependencies
 ├── memory_schema.json              # Memory schema template
@@ -56,8 +59,18 @@ english_coach_agent/
 │   ├── recommender.py              # Rule-based recommendation engine
 │   ├── policy.py                   # LearningPolicy configuration
 │   └── ef_adjuster.py              # ML-based easiness factor adjustment
+├── api/                            # FastAPI backend
+│   ├── server.py                   # API server entry point
+│   ├── ws_handler.py               # WebSocket /ws/practice
+│   └── routes/
+│       ├── scene.py                # GET /api/scenes
+│       ├── progress.py             # GET /api/progress
+│       └── user.py                 # GET /api/user
 ├── scenes/
-│   └── restaurant_l1.yaml          # Scene definition with progression
+│   ├── restaurant_l1.yaml          # Fast food ordering
+│   ├── self_introduction_l1.yaml   # Self introduction
+│   ├── supermarket_shopping_l1.yaml # Supermarket shopping
+│   └── coffee_shop_l1.yaml         # Coffee shop ordering
 ├── prompts/
 │   ├── coach_prompt.md             # Coach agent system prompt
 │   └── evaluator_prompt.md         # Evaluator agent system prompt
@@ -66,11 +79,20 @@ english_coach_agent/
 │   ├── mastery.json
 │   ├── mistake.json
 │   └── learning_event.jsonl
-└── tools/
-    └── translation_detector.py     # Translation tone detection
+├── tools/
+│   └── translation_detector.py     # Translation tone detection
+└── frontend/                       # React H5 frontend
+    └── src/
+        ├── pages/                  # Home, Practice, Progress, Settings
+        ├── components/             # Chat, Scene, Feedback, Progress
+        ├── stores/                 # Zustand state management
+        ├── services/               # API, WebSocket, TTS clients
+        └── types/                  # TypeScript types
 ```
 
 ### Quick Start
+
+#### CLI Mode
 
 1. **Install dependencies**
    ```bash
@@ -85,10 +107,26 @@ english_coach_agent/
    XIAOMI_BASE_URL = "https://your-api-endpoint/v1"
    ```
 
-3. **Run**
+3. **Run CLI**
    ```bash
    python app.py
    ```
+
+#### Web Mode (H5 Frontend + API Server)
+
+1. **Start API server**
+   ```bash
+   python -m api.server              # default :8000
+   ```
+
+2. **Start frontend dev server**
+   ```bash
+   cd frontend
+   npm install
+   VITE_USE_MOCK=false VITE_WS_URL=ws://localhost:8000 npm run dev
+   ```
+
+3. **Open** http://localhost:5173
 
 ### Usage
 
