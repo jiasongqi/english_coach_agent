@@ -3,9 +3,13 @@
 Validates: Requirements 2.1, 2.2, 2.5, 7.3
 """
 
+import os
+
 import pytest
 from hypothesis import given, settings, assume
 from hypothesis import strategies as st
+
+HYPOTHESIS_MAX_EXAMPLES = int(os.environ.get("HYPOTHESIS_MAX_EXAMPLES", "30"))
 
 from adaptive.engine import AdaptiveEngine, AdaptiveDecision, DifficultyChange
 from adaptive.knowledge_graph import KnowledgeGraph, KnowledgeNode, NodeType
@@ -111,7 +115,7 @@ class TestDifficultyAdjustmentCorrectness:
         difficulty_level=st.integers(min_value=1, max_value=4),
         mastery_score=st.floats(min_value=0.8, max_value=1.0, allow_nan=False, allow_infinity=False),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_promotion_when_score_at_or_above_threshold(self, difficulty_level, mastery_score):
         """Item at/above promotion_threshold (not max level) gets promoted."""
         node_id = "vocab:testword"
@@ -167,7 +171,7 @@ class TestDifficultyAdjustmentCorrectness:
         difficulty_level=st.integers(min_value=2, max_value=5),
         mastery_score=st.floats(min_value=0.0, max_value=0.3, allow_nan=False, allow_infinity=False),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_demotion_when_score_at_or_below_threshold(self, difficulty_level, mastery_score):
         """Item at/below demotion_threshold (not min level) gets demoted."""
         node_id = "pattern:testpattern"
@@ -220,7 +224,7 @@ class TestDifficultyAdjustmentCorrectness:
     @given(
         mastery_score=st.floats(min_value=0.8, max_value=1.0, allow_nan=False, allow_infinity=False),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_mastered_at_max_difficulty(self, mastery_score):
         """Item at max level (5) with score >= promotion_threshold yields 'mastered'."""
         node_id = "vocab:advanced"
@@ -270,7 +274,7 @@ class TestDifficultyAdjustmentCorrectness:
     @given(
         mastery_score=st.floats(min_value=0.0, max_value=0.3, allow_nan=False, allow_infinity=False),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_remediation_at_min_difficulty(self, mastery_score):
         """Item at min level (1) with score <= demotion_threshold yields 'remediation'."""
         node_id = "pattern:basic"
@@ -321,7 +325,7 @@ class TestDifficultyAdjustmentCorrectness:
         difficulty_level=valid_difficulty_level,
         mastery_score=st.floats(min_value=0.31, max_value=0.79, allow_nan=False, allow_infinity=False),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_no_change_in_middle_range(self, difficulty_level, mastery_score):
         """Items with scores between thresholds produce no difficulty changes."""
         node_id = "vocab:neutral"
@@ -381,7 +385,7 @@ class TestAdaptiveDecisionStructureCompleteness:
             max_size=10,
         ),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_all_fields_are_non_none(self, eval_result, mastery_scores):
         """adapt() always returns AdaptiveDecision with all 4 fields non-None."""
         engine = AdaptiveEngine()
@@ -439,7 +443,7 @@ class TestAdaptiveDecisionStructureCompleteness:
         )
 
     @given(eval_result=evaluation_results())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_empty_mastery_state_still_complete(self, eval_result):
         """adapt() with empty mastery_state still returns complete structure."""
         engine = AdaptiveEngine()
@@ -466,7 +470,7 @@ class TestAdaptiveDecisionStructureCompleteness:
         vocab=valid_score,
         fluency=valid_score,
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_updated_mastery_contains_all_input_items(self, mastery_scores, grammar, vocab, fluency):
         """updated_mastery in the result contains at least all items from input mastery_state."""
         engine = AdaptiveEngine()

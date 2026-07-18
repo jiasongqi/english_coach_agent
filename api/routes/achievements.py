@@ -2,23 +2,23 @@
 
 import os
 import sys
-from fastapi import APIRouter
+
+from fastapi import APIRouter, Depends
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from adaptive.achievements import AchievementManager
+from api.dependencies import get_memory_path
 
 router = APIRouter(prefix="/api/achievements", tags=["achievements"])
 
-MEMORY_DIR = os.path.join(PROJECT_ROOT, "memory")
-
 
 @router.get("")
-def get_achievements():
+def get_achievements(memory_dir: str = Depends(get_memory_path)):
     """Return all achievements matching frontend AchievementSummary type."""
-    mgr = AchievementManager(base_path=MEMORY_DIR)
+    mgr = AchievementManager(base_path=memory_dir)
     raw_list = mgr.get_all()
     summary = mgr.get_summary()
 
@@ -46,49 +46,15 @@ def get_achievements():
     }
 
 
-# ---- internal mappings ----
-
 _ACHIEVEMENT_REWARDS = {
-    "first_conversation": {
-        "xp": 50,
-        "desc": "解锁基础对话模式",
-        "features": ["L2 自由输入模式"],
-    },
-    "ten_rounds_session": {
-        "xp": 100,
-        "desc": "解锁错题本功能",
-        "features": ["错题本", "每日复习提醒"],
-    },
-    "three_day_streak": {
-        "xp": 80,
-        "desc": "解锁每日 XP 加成",
-        "features": ["每日 XP +10%"],
-    },
-    "seven_day_streak": {
-        "xp": 200,
-        "desc": "解锁随机挑战模式",
-        "features": ["随机场景挑战", "每日 XP +20%"],
-    },
-    "vocab_hunter_20": {
-        "xp": 150,
-        "desc": "解锁词汇游戏模式",
-        "features": ["单词连连看", "词汇量排行榜"],
-    },
-    "pattern_master_5": {
-        "xp": 150,
-        "desc": "解锁高级句型库",
-        "features": ["高级句型模板", "语法纠错优先提示"],
-    },
-    "all_scenes_complete": {
-        "xp": 300,
-        "desc": "解锁自定义场景功能",
-        "features": ["自定义场景创建", "全场景回顾模式"],
-    },
-    "perfect_record_90": {
-        "xp": 250,
-        "desc": "解锁完美表现勋章",
-        "features": ["个人主页展示勋章", "解锁隐藏对话彩蛋"],
-    },
+    "first_conversation": {"xp": 50, "desc": "解锁基础对话模式", "features": ["L2 自由输入模式"]},
+    "ten_rounds_session": {"xp": 100, "desc": "解锁错题本功能", "features": ["错题本", "每日复习提醒"]},
+    "three_day_streak": {"xp": 80, "desc": "解锁每日 XP 加成", "features": ["每日 XP +10%"]},
+    "seven_day_streak": {"xp": 200, "desc": "解锁随机挑战模式", "features": ["随机场景挑战", "每日 XP +20%"]},
+    "vocab_hunter_20": {"xp": 150, "desc": "解锁词汇游戏模式", "features": ["单词连连看", "词汇量排行榜"]},
+    "pattern_master_5": {"xp": 150, "desc": "解锁高级句型库", "features": ["高级句型模板", "语法纠错优先提示"]},
+    "all_scenes_complete": {"xp": 300, "desc": "解锁自定义场景功能", "features": ["自定义场景创建", "全场景回顾模式"]},
+    "perfect_record_90": {"xp": 250, "desc": "解锁完美表现勋章", "features": ["个人主页展示勋章", "解锁隐藏对话彩蛋"]},
 }
 
 _ACHIEVEMENT_NAMES_EN = {

@@ -1,0 +1,46 @@
+scene_id: "phone_call_l1"
+name: "Making a Phone Call"
+level: "L1"
+goal: "Make a phone call to ask about store hours"
+difficulty: "basic"
+
+required_patterns:
+  - "Can I speak to ..."
+  - "What time ..."
+required_words:
+  - "open"
+  - "close"
+  - "please"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hello, City Store. How can I help?"
+  - role: "user"
+    expected: "What time do you open, please?"
+  - role: "coach"
+    text: "We open at 9 AM and close at 8 PM."
+  - role: "user"
+    expected: "Thank you! Are you open on Sunday?"
+  - role: "coach"
+    text: "Yes, we are open from 10 to 5 on Sunday."
+  - role: "user"
+    expected: "Great, thank you!"
+
+progression:
+  - id: ask_hours
+    required_words:
+      - open
+      - please
+  - id: confirm_close
+    required_words:
+      - close
+  - id: thank
+    required_patterns:
+      - thank
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

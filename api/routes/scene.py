@@ -9,6 +9,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from tools.validation import validate_scene_id, validate_description, ValidationError
+
 router = APIRouter(prefix="/api/scenes", tags=["scenes"])
 
 SCENES_DIR = os.path.join(PROJECT_ROOT, "scenes")
@@ -29,6 +31,18 @@ SCENE_ICONS = {
     "hotel": "\U0001f3e8",        # 🏨
     "doctor": "\U0001fa7a",       # 🩺
     "weather": "\u2600",          # ☀
+    "bank": "\U0001f3e6",         # 🏦
+    "phone": "\U0001f4de",        # 📞
+    "interview": "\U0001f3af",    # 🎯
+    "presentation": "\U0001f4ca", # 📊
+    "negotiation": "\U0001f91d",  # 🤝
+    "job": "\U0001f4bc",          # 💼
+    "directions": "\U0001f5fa",   # 🗺
+    "clothes": "\U0001f457",      # 👗
+    "gym": "\U0001f3cb",          # 🏋
+    "delivery": "\U0001f697",     # 🚗
+    "party": "\U0001f389",        # 🎉
+    "friends": "\U0001f91d",      # 🤝
 }
 
 
@@ -71,11 +85,12 @@ def _load_all_scenes() -> list[dict]:
 
 
 def _load_scene_detail(scene_id: str) -> dict:
-    """Load a single scene YAML and return camelCase SceneDefinition.
+    """Load a single scene YAML and return camelCase SceneDefinition."""
+    try:
+        scene_id = validate_scene_id(scene_id)
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
-    Falls back to SceneMatcher (SCENE_THEMES) when no YAML file exists,
-    generating a synthetic scene definition for quick-access scenes.
-    """
     path = os.path.join(SCENES_DIR, f"{scene_id}.yaml")
     if not os.path.exists(path):
         return _build_synthetic_scene(scene_id)
@@ -199,10 +214,11 @@ def get_random_scene():
 @router.post("/custom")
 def create_custom_scene(payload: dict):
     """Match a custom scene based on user description."""
-    from adaptive.scene_matcher import MatchMode
     user_desc = payload.get("description", "")
-    if not user_desc.strip():
-        raise HTTPException(status_code=400, detail="Please provide a scenario description.")
+    try:
+        user_desc = validate_description(user_desc)
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     matcher = SceneMatcher()
     result = matcher.custom_match(user_desc)
     return {

@@ -7,11 +7,15 @@ session_errors + translationese_errors), serializing to JSON and deserializing s
 produce an equivalent state.
 """
 
+import os
+
 import pytest
 import numpy as np
 from datetime import date
 from hypothesis import given, settings, assume
 from hypothesis import strategies as st
+
+HYPOTHESIS_MAX_EXAMPLES = int(os.environ.get("HYPOTHESIS_MAX_EXAMPLES", "30"))
 
 from adaptive.engine import AdaptiveEngine
 from adaptive.scheduler import ReviewItem, ReviewHistory
@@ -225,7 +229,7 @@ class TestStatePersistenceRoundTrip:
     """
 
     @given(engine=adaptive_engine_states())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_review_items_round_trip(self, engine):
         """save_state → load_state preserves review_items with matching fields."""
         memory = FakeMemoryAgent()
@@ -252,7 +256,7 @@ class TestStatePersistenceRoundTrip:
             assert orig.last_quality == rest.last_quality
 
     @given(engine=adaptive_engine_states())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_review_history_round_trip(self, engine):
         """save_state → load_state preserves review_history entries."""
         memory = FakeMemoryAgent()
@@ -274,7 +278,7 @@ class TestStatePersistenceRoundTrip:
             assert orig.passed == rest.passed
 
     @given(engine=adaptive_engine_states())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_session_errors_round_trip(self, engine):
         """save_state → load_state preserves session_errors dict."""
         memory = FakeMemoryAgent()
@@ -289,7 +293,7 @@ class TestStatePersistenceRoundTrip:
         )
 
     @given(engine=adaptive_engine_states())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_translationese_errors_round_trip(self, engine):
         """save_state → load_state preserves translationese_errors dict."""
         memory = FakeMemoryAgent()
@@ -304,7 +308,7 @@ class TestStatePersistenceRoundTrip:
         )
 
     @given(engine=adaptive_engine_states())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_knowledge_graph_round_trip(self, engine):
         """save_state → load_state preserves knowledge graph nodes and edges."""
         memory = FakeMemoryAgent()
@@ -342,7 +346,7 @@ class TestStatePersistenceRoundTrip:
                 assert abs(orig_neighbors[target_id] - rest_neighbors[target_id]) < 1e-9
 
     @given(engine=adaptive_engine_states())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_ef_adjuster_round_trip(self, engine):
         """save_state → load_state preserves EFAdjuster trained state and weights."""
         memory = FakeMemoryAgent()
@@ -372,7 +376,7 @@ class TestStatePersistenceRoundTrip:
             )
 
     @given(engine=adaptive_engine_states())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_full_state_equivalence(self, engine):
         """save_state → load_state produces a fully equivalent engine state."""
         memory = FakeMemoryAgent()

@@ -1,16 +1,18 @@
 """User API routes — basic info and memory."""
 
-import os
 import json
-from fastapi import APIRouter
+import os
+
+from fastapi import APIRouter, Depends
+
+from api.dependencies import get_current_user, get_memory_path
+from api.auth import AuthUser
 
 router = APIRouter(prefix="/api/user", tags=["user"])
 
-MEMORY_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "memory")
 
-
-def _load_json(filename: str) -> dict:
-    path = os.path.join(MEMORY_DIR, filename)
+def _load_json(memory_dir: str, filename: str) -> dict:
+    path = os.path.join(memory_dir, filename)
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -19,11 +21,14 @@ def _load_json(filename: str) -> dict:
 
 @router.get("")
 @router.get("/profile")
-def get_user():
+def get_user(
+    user: AuthUser = Depends(get_current_user),
+    memory_dir: str = Depends(get_memory_path),
+):
     """Return UserBasic info."""
-    profile = _load_json("profile.json")
+    profile = _load_json(memory_dir, "profile.json")
     return {
-        "userId": profile.get("user_id", "default"),
+        "userId": profile.get("user_id", user.user_id),
         "currentLevel": profile.get("current_level", "L1"),
         "streakDays": profile.get("streak_days", 0),
         "totalPracticeMinutes": profile.get("total_practice_minutes", 0),
@@ -31,11 +36,11 @@ def get_user():
 
 
 @router.get("/memory")
-def get_user_memory():
+def get_user_memory(memory_dir: str = Depends(get_memory_path)):
     """Return UserMemory — vocabulary/grammar categorization."""
-    mastery = _load_json("mastery.json")
-    mistakes = _load_json("mistake.json")
-    profile = _load_json("profile.json")
+    mastery = _load_json(memory_dir, "mastery.json")
+    mistakes = _load_json(memory_dir, "mistake.json")
+    profile = _load_json(memory_dir, "profile.json")
 
     vocab_raw = mastery.get("vocabulary", {})
     patterns_raw = mastery.get("patterns", {})

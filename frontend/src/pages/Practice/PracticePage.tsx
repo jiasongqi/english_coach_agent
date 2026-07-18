@@ -1,13 +1,14 @@
 import { useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSceneStore } from '@/stores/useSceneStore';
+import { sceneApi } from '@/services/sceneApi';
 import { usePracticeStore } from '@/stores/usePracticeStore';
 import { useUserStore } from '@/stores/useUserStore';
 import { LEVEL_INFO } from '@/utils/constants';
 import { ChatWindow } from '@/components/chat/ChatWindow';
 import { InputArea } from '@/components/input/InputArea';
 import { SceneProgressBar } from '@/components/scene/SceneProgressBar';
-import { ImprovementTip } from '@/components/feedback/ImprovementTip';
+import { SceneHintBar } from '@/components/scene/SceneHintBar';
 import { SceneCompleteCard } from '@/components/feedback/SceneCompleteCard';
 import { ScoreCard } from '@/components/feedback/ScoreCard';
 import { XpToast } from '@/components/feedback/XpToast';
@@ -17,49 +18,68 @@ import styles from './PracticePage.module.css';
 export function PracticePage() {
   const { sceneId } = useParams<{ sceneId: string }>();
   const navigate = useNavigate();
-  const { currentScene, fetchScene, clearCurrentScene } = useSceneStore();
+  const [searchParams] = useSearchParams();
+  const { scenes, currentScene, fetchScene, clearCurrentScene } = useSceneStore();
   const {
     messages, choices, mode, isProcessing, currentStep, sceneComplete,
-    lastImprovement, startSession, sendMessage, sendChoice, endSession, reset,
+    startSession, sendMessage, sendChoice, endSession, reset,
     showScoreCard, lastScore, lastEncouragementCn, lastEncouragementEn,
     lastGrammarScore, lastVocabScore, lastFluencyScore,
     lastXpGained, lastLevelUp, dismissScoreCard,
     showXpToast, xpToastMessage,
-    sceneTheme,
+    sceneTheme, sceneGoal, vocabHints, patternHints,
+    connectionStatus,
   } = usePracticeStore();
   const { userBasic } = useUserStore();
 
-  useEffect(() => {
-    if (sceneId) {
-      fetchScene(sceneId);
-    }
-    return () => {
-      clearCurrentScene();
-    };
-  }, [sceneId, fetchScene, clearCurrentScene]);
+  const sceneMeta = useMemo(
+    () => currentScene || scenes.find((s) => s.sceneId === sceneId) || null,
+    [currentScene, scenes, sceneId],
+  );
 
   useEffect(() => {
-    if (currentScene && sceneId) {
-      startSession(sceneId);
+    if (!sceneId) return;
+    if (sceneId === 'custom') {
+      const desc = searchParams.get('desc') || '';
+      if (desc) {
+        sceneApi.createCustomScene(desc)
+          .then((result) => navigate(`/practice/${result.sceneId}`, { replace: true }))
+          .catch(() => navigate('/', { replace: true }));
+      } else {
+        navigate('/', { replace: true });
+      }
+      return;
     }
+
+    // REST metadata + WS session in parallel — don't wait for fetch before connecting
+    fetchScene(sceneId);
+    startSession(sceneId);
+
     return () => {
       endSession();
+      clearCurrentScene();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentScene]);
+  }, [sceneId]);
 
   const completedSteps = useMemo(() => {
-    if (!currentScene) return [];
-    const currentIdx = currentScene.progression.findIndex(s => s.id === currentStep);
+    const progression = currentScene?.progression || [];
+    const currentIdx = progression.findIndex(s => s.id === currentStep);
     if (currentIdx <= 0) return [];
-    return currentScene.progression.slice(0, currentIdx).map(s => s.id);
+    return progression.slice(0, currentIdx).map(s => s.id);
   }, [currentScene, currentStep]);
 
   const maxWords = userBasic ? LEVEL_INFO[userBasic.currentLevel]?.maxWords : undefined;
 
-  if (!currentScene) {
+  const readyToShow = sceneMeta || messages.length > 0 || connectionStatus === 'connected';
+
+  if (!readyToShow) {
     return <LoadingSpinner />;
   }
+
+  const displayName = currentScene?.name || sceneMeta?.name || sceneId || 'Practice';
+  const displayLevel = currentScene?.level || sceneMeta?.level || 'L1';
+  const progression = currentScene?.progression || [];
 
   const handleBack = () => {
     reset();
@@ -81,10 +101,8 @@ export function PracticePage() {
         '--scene-accent': sceneTheme.accentColor,
       } as React.CSSProperties : undefined}
     >
-      {/* XP toast */}
       <XpToast xp={lastXpGained} message={xpToastMessage} visible={showXpToast} />
 
-      {/* Score card overlay */}
       <ScoreCard
         score={lastScore}
         encouragementCn={lastEncouragementCn}
@@ -104,21 +122,26 @@ export function PracticePage() {
             <polyline points="12 19 5 12 12 5" />
           </svg>
         </button>
-        <h1 className={styles.title}>{currentScene.name}</h1>
-        <span className={styles.levelBadge}>{currentScene.level}</span>
+        <h1 className={styles.title}>{displayName}</h1>
+        <span className={styles.levelBadge}>{displayLevel}</span>
       </header>
 
-      <SceneProgressBar
-        steps={currentScene.progression.map(s => ({ id: s.id, label: s.id }))}
-        currentStepId={currentStep}
-        completedSteps={completedSteps}
+      {progression.length > 0 && (
+        <SceneProgressBar
+          steps={progression.map(s => ({ id: s.id, label: s.id }))}
+          currentStepId={currentStep}
+          completedSteps={completedSteps}
+        />
+      )}
+
+      <SceneHintBar
+        goal={sceneGoal || currentScene?.goal || sceneMeta?.goal || ''}
+        mode={mode}
+        vocabHints={vocabHints.length > 0 ? vocabHints : (currentScene?.requiredWords || [])}
+        patternHints={patternHints.length > 0 ? patternHints : (currentScene?.requiredPatterns || [])}
       />
 
       <ChatWindow messages={messages} isProcessing={isProcessing} />
-
-      {lastImprovement && !sceneComplete && (
-        <ImprovementTip text={lastImprovement} />
-      )}
 
       {!sceneComplete && (
         <InputArea

@@ -1,0 +1,172 @@
+.card {
+  margin: 8px 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cardPass {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.cardFail {
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.statusIcon {
+  font-size: 18px;
+}
+
+.statusText {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.userTextSection {
+  margin-bottom: 10px;
+}
+
+.label {
+  font-size: 11px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.userText {
+  font-size: 14px;
+  font-style: italic;
+  padding: 6px 10px;
+  border-radius: 8px;
+  display: inline-block;
+}
+
+.textPass {
+  color: #86efac;
+  background: rgba(34, 197, 94, 0.1);
+}
+
+.textFail {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.1);
+  text-decoration: wavy underline #ef4444;
+  text-underline-offset: 4px;
+}
+
+.mistakes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mistakeBadge {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.translationBadge {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+.correction {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.15);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.correctionHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.correctionIcon {
+  font-size: 14px;
+}
+
+.correctionTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: #86efac;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.correctionText {
+  font-size: 15px;
+  color: #d1fae5;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.scores {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.scoreDot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+}
+
+.ring {
+  width: 40px;
+  height: 40px;
+  transform: rotate(-90deg);
+}
+
+.ringBg {
+  opacity: 0.3;
+}
+
+.ringFill {
+  transition: stroke-dasharray 0.6s ease-out;
+}
+
+.scoreValue {
+  position: absolute;
+  top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.scoreLabel {
+  font-size: 10px;
+  color: #94a3b8;
+  margin-top: 2px;
+}

@@ -19,6 +19,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import List, Optional
 
+from tools.file_lock import safe_write_json
+
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DEFAULT_MEMORY_PATH = os.path.join(_PROJECT_ROOT, "memory")
 
@@ -213,7 +215,6 @@ class XPManager:
         return XPData()
 
     def _save(self) -> None:
-        os.makedirs(self.base_path, exist_ok=True)
         payload = {
             "total_xp": self.data.total_xp,
             "current_level": self.data.current_level,
@@ -222,5 +223,4 @@ class XPManager:
             "recent_history": self.data.recent_history,
             "daily_xp": self.data.daily_xp,
         }
-        with open(self.filepath, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+        safe_write_json(self.filepath, payload, indent=2)

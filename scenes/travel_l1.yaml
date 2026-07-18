@@ -1,0 +1,44 @@
+scene_id: "travel_l1"
+name: "Airport Check-in"
+level: "L1"
+goal: "Check in at the airport and find your gate"
+difficulty: "basic"
+
+required_patterns:
+  - "I'm going to ..."
+required_words:
+  - "flight"
+  - "gate"
+  - "passport"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hello! Where are you flying today?"
+  - role: "user"
+    expected: "I'm going to London."
+  - role: "coach"
+    text: "Can I see your passport, please?"
+  - role: "user"
+    expected: "Here is my passport."
+  - role: "coach"
+    text: "Your gate is B12. Boarding starts at 3 PM."
+  - role: "user"
+    expected: "Thank you!"
+
+progression:
+  - id: destination
+    required_words:
+      - flight
+  - id: passport
+    required_words:
+      - passport
+  - id: gate
+    required_words:
+      - gate
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

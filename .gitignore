@@ -24,4 +24,14 @@ Thumbs.db
 memory/
 *.jsonl
 .env
+.env.*
+!.env.example
 .env.local
+
+# Local / generated junk
+MagicMock/
+.hypothesis/
+.pytest_cache/
+_yd_test.json
+review_diff.txt
+*.pyc

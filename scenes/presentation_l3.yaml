@@ -1,0 +1,60 @@
+scene_id: "presentation_l3"
+name: "Giving a Presentation"
+level: "L3"
+goal: "Present a project update to your team in English"
+difficulty: "advanced"
+
+required_patterns:
+  - "I'd like to share ..."
+  - "The main issue is ..."
+  - "Our next step is ..."
+required_words:
+  - "deadline"
+  - "budget"
+  - "results"
+  - "team"
+
+dialogue_script:
+  - role: "coach"
+    text: "Good morning everyone. Please begin your presentation."
+  - role: "user"
+    expected: "I'd like to share our project update with you today."
+  - role: "coach"
+    text: "What are the main challenges?"
+  - role: "user"
+    expected: "The main issue is the deadline. We need two more weeks."
+  - role: "coach"
+    text: "How is the budget?"
+  - role: "user"
+    expected: "We are under budget. The results look good."
+  - role: "coach"
+    text: "What are the next steps?"
+  - role: "user"
+    expected: "Our next step is to test with the team. Then we launch."
+
+progression:
+  - id: introduction
+    required_patterns:
+      - "I'd like to share"
+    required_words:
+      - results
+  - id: challenges
+    required_patterns:
+      - "The main issue is"
+    required_words:
+      - deadline
+  - id: budget
+    required_words:
+      - budget
+  - id: next_steps
+    required_patterns:
+      - "Our next step is"
+    required_words:
+      - team
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 3
+  max_rounds: 8
+
+mode: "free"

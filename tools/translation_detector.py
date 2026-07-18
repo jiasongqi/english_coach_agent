@@ -140,6 +140,9 @@ class TranslationDetector:
             (r"\bmore better\b", "more better", "better", 0.85),
             (r"\bmore easy\b", "more easy", "easier", 0.85),
             (r"\bmore fast\b", "more fast", "faster", 0.85),
+            (r"\bi want eat\b", "i want eat", "I want to eat", 0.95),
+            (r"\bi want go\b", "i want go", "I want to go", 0.95),
+            (r"\bi want buy\b", "i want buy", "I want to buy", 0.95),
         ]
         for regex_str, match, sugg, conf in grammar_rules:
             patterns.append((re.compile(regex_str), match, sugg, "grammar", conf))

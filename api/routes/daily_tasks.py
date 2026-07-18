@@ -1,11 +1,12 @@
 """Daily Tasks API routes — micro-goals for daily practice."""
 
+import json
 import os
 import sys
 from datetime import date
-from fastapi import APIRouter, HTTPException
 
-# Ensure project root importable
+from fastapi import APIRouter, Depends, HTTPException
+
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
@@ -14,22 +15,13 @@ from adaptive.daily_tasks import DailyTaskGenerator
 from adaptive.knowledge_graph import KnowledgeGraph
 from adaptive.scheduler import SM2Scheduler, ReviewItem
 from adaptive.streak import StreakManager
-from agents.memory_agent import MemoryAgent
+from api.dependencies import get_memory_path
 
 router = APIRouter(prefix="/api/daily-tasks", tags=["daily-tasks"])
 
-MEMORY_DIR = os.path.join(PROJECT_ROOT, "memory")
 
-
-def _get_task_generator() -> DailyTaskGenerator:
-    return DailyTaskGenerator(base_path=MEMORY_DIR)
-
-
-def _get_pending_reviews() -> list:
-    """Load review items and return those pending today."""
-    import json
-
-    schedule_path = os.path.join(MEMORY_DIR, "adaptive_schedule.json")
+def _get_pending_reviews(memory_dir: str) -> list:
+    schedule_path = os.path.join(memory_dir, "adaptive_schedule.json")
     if not os.path.exists(schedule_path):
         return []
 
@@ -54,11 +46,8 @@ def _get_pending_reviews() -> list:
         return []
 
 
-def _get_mastery_scores() -> dict:
-    """Load mastery scores flattened."""
-    import json
-
-    mastery_path = os.path.join(MEMORY_DIR, "mastery.json")
+def _get_mastery_scores(memory_dir: str) -> dict:
+    mastery_path = os.path.join(memory_dir, "mastery.json")
     if not os.path.exists(mastery_path):
         return {}
 
@@ -75,11 +64,8 @@ def _get_mastery_scores() -> dict:
         return {}
 
 
-def _get_knowledge_graph() -> KnowledgeGraph:
-    """Load knowledge graph from file."""
-    import json
-
-    graph_path = os.path.join(MEMORY_DIR, "knowledge_graph.json")
+def _get_knowledge_graph(memory_dir: str) -> KnowledgeGraph:
+    graph_path = os.path.join(memory_dir, "knowledge_graph.json")
     if not os.path.exists(graph_path):
         return KnowledgeGraph()
 
@@ -92,12 +78,12 @@ def _get_knowledge_graph() -> KnowledgeGraph:
 
 
 @router.get("")
-def get_daily_tasks():
+def get_daily_tasks(memory_dir: str = Depends(get_memory_path)):
     """Get today's micro-tasks."""
-    generator = _get_task_generator()
-    pending = _get_pending_reviews()
-    mastery = _get_mastery_scores()
-    graph = _get_knowledge_graph()
+    generator = DailyTaskGenerator(base_path=memory_dir)
+    pending = _get_pending_reviews(memory_dir)
+    mastery = _get_mastery_scores(memory_dir)
+    graph = _get_knowledge_graph(memory_dir)
 
     task_set = generator.generate_daily_tasks(pending, mastery, graph)
 
@@ -122,16 +108,15 @@ def get_daily_tasks():
 
 
 @router.post("/{task_id}/complete")
-def complete_task(task_id: str):
+def complete_task(task_id: str, memory_dir: str = Depends(get_memory_path)):
     """Mark a task as completed and trigger streak checkin."""
-    generator = _get_task_generator()
+    generator = DailyTaskGenerator(base_path=memory_dir)
     success = generator.complete_task(task_id)
 
     if not success:
         raise HTTPException(status_code=404, detail="Task not found or already completed")
 
-    # Trigger streak checkin
-    streak_mgr = StreakManager(base_path=MEMORY_DIR)
+    streak_mgr = StreakManager(base_path=memory_dir)
     new_milestones = streak_mgr.checkin()
 
     return {

@@ -1,0 +1,44 @@
+scene_id: "hotel_checkin_l1"
+name: "Hotel Check-in"
+level: "L1"
+goal: "Check in to a hotel and ask about breakfast"
+difficulty: "basic"
+
+required_patterns:
+  - "I have a reservation"
+required_words:
+  - "room"
+  - "reservation"
+  - "breakfast"
+
+dialogue_script:
+  - role: "coach"
+    text: "Welcome! Do you have a reservation?"
+  - role: "user"
+    expected: "I have a reservation. My name is Tom."
+  - role: "coach"
+    text: "Here is your key. Room 305."
+  - role: "user"
+    expected: "Thank you. What time is breakfast?"
+  - role: "coach"
+    text: "Breakfast is from 7 to 10 AM."
+  - role: "user"
+    expected: "Great, thank you!"
+
+progression:
+  - id: check_in
+    required_words:
+      - reservation
+  - id: room_key
+    required_words:
+      - room
+  - id: breakfast
+    required_words:
+      - breakfast
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

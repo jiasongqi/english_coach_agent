@@ -1,0 +1,46 @@
+scene_id: "at_the_gym_l1"
+name: "At the Gym"
+level: "L1"
+goal: "Sign up for a gym membership and ask about facilities"
+difficulty: "basic"
+
+required_patterns:
+  - "I want to ..."
+  - "Do you have ..."
+required_words:
+  - "membership"
+  - "pool"
+  - "gym"
+
+dialogue_script:
+  - role: "coach"
+    text: "Welcome to FitLife! How can I help?"
+  - role: "user"
+    expected: "I want to sign up for a membership."
+  - role: "coach"
+    text: "Great! We have monthly and yearly plans."
+  - role: "user"
+    expected: "Do you have a pool?"
+  - role: "coach"
+    text: "Yes! We have a pool and a big gym."
+  - role: "user"
+    expected: "I'll take the monthly membership."
+
+progression:
+  - id: sign_up
+    required_words:
+      - membership
+  - id: ask_facilities
+    required_words:
+      - pool
+      - gym
+  - id: choose_plan
+    required_patterns:
+      - "I want to"
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

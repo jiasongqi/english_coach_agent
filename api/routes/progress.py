@@ -1,23 +1,23 @@
 """Progress API routes — learning stats and mastery data."""
 
+import json
 import os
 import sys
-import json
-from fastapi import APIRouter
+
+from fastapi import APIRouter, Depends
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+from adaptive.xp import XPManager
+from api.dependencies import get_memory_path
+
 router = APIRouter(prefix="/api/progress", tags=["progress"])
 
-MEMORY_DIR = os.path.join(PROJECT_ROOT, "memory")
 
-from adaptive.xp import XPManager
-
-
-def _load_json(filename: str) -> dict:
-    path = os.path.join(MEMORY_DIR, filename)
+def _load_json(memory_dir: str, filename: str) -> dict:
+    path = os.path.join(memory_dir, filename)
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -33,13 +33,12 @@ def _classify_mastery(score: float) -> str:
 
 
 @router.get("")
-def get_progress():
+def get_progress(memory_dir: str = Depends(get_memory_path)):
     """Return ProgressData matching frontend types."""
-    mastery = _load_json("mastery.json")
-    mistakes = _load_json("mistake.json")
-    profile = _load_json("profile.json")
+    mastery = _load_json(memory_dir, "mastery.json")
+    mistakes = _load_json(memory_dir, "mistake.json")
+    profile = _load_json(memory_dir, "profile.json")
 
-    # Flatten vocabulary mastery
     vocab_raw = mastery.get("vocabulary", {})
     patterns_raw = mastery.get("patterns", {})
 
@@ -55,7 +54,6 @@ def get_progress():
             weak_count += 1
         vocab_items.append({"word": word, "mastery": round(score, 2), "status": status})
 
-    # Sort: weak first, then learning, then mastered
     order = {"weak": 0, "learning": 1, "mastered": 2}
     vocab_items.sort(key=lambda x: order.get(x["status"], 0))
 
@@ -68,7 +66,6 @@ def get_progress():
     error_dist = [{"tag": tag, "count": cnt} for tag, cnt in error_counts.items()]
     error_dist.sort(key=lambda x: x["count"], reverse=True)
 
-    # Overall mastery = average of all vocab + pattern scores
     all_scores = list(vocab_raw.values()) + list(patterns_raw.values())
     overall = round(sum(all_scores) / len(all_scores), 2) if all_scores else 0.0
 
@@ -82,5 +79,5 @@ def get_progress():
         "grammarPatterns": pattern_items,
         "errorDistribution": error_dist,
         "vocabulary": vocab_items,
-        "xp": XPManager(base_path=MEMORY_DIR).get_level_info(),
+        "xp": XPManager(base_path=memory_dir).get_level_info(),
     }

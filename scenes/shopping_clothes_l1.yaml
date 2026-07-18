@@ -1,0 +1,47 @@
+scene_id: "shopping_clothes_l1"
+name: "Shopping for Clothes"
+level: "L1"
+goal: "Ask about sizes and prices at a clothing store"
+difficulty: "basic"
+
+required_patterns:
+  - "How much is ..."
+  - "Do you have ..."
+required_words:
+  - "size"
+  - "price"
+  - "small"
+  - "large"
+
+dialogue_script:
+  - role: "coach"
+    text: "Welcome! Can I help you find something?"
+  - role: "user"
+    expected: "Do you have this in small?"
+  - role: "coach"
+    text: "Let me check. Yes, we have small and large."
+  - role: "user"
+    expected: "How much is the small size?"
+  - role: "coach"
+    text: "The small is 20 dollars."
+  - role: "user"
+    expected: "I'll take the small, thank you!"
+
+progression:
+  - id: ask_size
+    required_words:
+      - size
+      - small
+  - id: ask_price
+    required_words:
+      - price
+  - id: decide
+    required_words:
+      - large
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

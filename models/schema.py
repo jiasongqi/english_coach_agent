@@ -1,5 +1,29 @@
 from dataclasses import dataclass, field
 from typing import List, Dict, Optional
+from pydantic import BaseModel, Field
+
+
+class EvalOutput(BaseModel):
+    """Pydantic model for structured evaluator output — validates LLM JSON."""
+    pass_: bool = Field(alias="pass", default=False)
+    mistakes: List[str] = Field(default_factory=list)
+    translationese: bool = False
+    improvement_point: str = "Please try again."
+    grammar_score: float = Field(ge=0.0, le=1.0, default=0.3)
+    vocab_score: float = Field(ge=0.0, le=1.0, default=0.3)
+    fluency_score: float = Field(ge=0.0, le=1.0, default=0.3)
+    current_step: str = ""
+    scene_complete: bool = False
+    mastery_updates: Dict = Field(default_factory=dict)
+
+    model_config = {"populate_by_name": True}
+
+
+class TurnCombinedOutput(EvalOutput):
+    """Single LLM call: evaluation + coach reply together."""
+
+    coach_reply: str = "Let's keep practicing!"
+
 
 @dataclass
 class EvaluationResult:

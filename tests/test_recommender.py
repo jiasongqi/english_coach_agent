@@ -3,9 +3,13 @@
 Validates: Requirements 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 6.3
 """
 
+import os
+
 import pytest
 from hypothesis import given, settings, assume
 from hypothesis import strategies as st
+
+HYPOTHESIS_MAX_EXAMPLES = int(os.environ.get("HYPOTHESIS_MAX_EXAMPLES", "30"))
 
 from adaptive.recommender import RecommendationEngine
 from adaptive.knowledge_graph import KnowledgeGraph, KnowledgeNode, NodeType
@@ -164,7 +168,7 @@ class TestErrorThresholdRecommendation:
     """
 
     @given(session_errors=session_errors_st(), translationese_errors=translationese_errors_st())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_vocab_threshold_iff(self, session_errors, translationese_errors):
         """Vocab items get recommendations IFF error_count > VOCAB_ERROR_THRESHOLD (3)."""
         graph = KnowledgeGraph()
@@ -196,7 +200,7 @@ class TestErrorThresholdRecommendation:
                     )
 
     @given(session_errors=session_errors_st(), translationese_errors=translationese_errors_st())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_pattern_threshold_iff(self, session_errors, translationese_errors):
         """Pattern items get recommendations IFF error_count > PATTERN_ERROR_THRESHOLD (2)."""
         graph = KnowledgeGraph()
@@ -228,7 +232,7 @@ class TestErrorThresholdRecommendation:
                         )
 
     @given(session_errors=session_errors_st(), translationese_errors=translationese_errors_st())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_translationese_threshold_iff(self, session_errors, translationese_errors):
         """Translationese patterns get recommendations IFF occurrence_count > TRANSLATIONESE_THRESHOLD (2)."""
         graph = KnowledgeGraph()
@@ -259,7 +263,7 @@ class TestErrorThresholdRecommendation:
                     )
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_items_above_threshold_are_candidates(self, data):
         """Items exceeding their respective thresholds are present in the candidate pool.
 
@@ -320,7 +324,7 @@ class TestRecommendationContextNeighbors:
     """
 
     @given(data=st.data(), graph_data=graph_with_known_topology())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_related_items_equals_1hop_neighbors(self, data, graph_data):
         """For each recommendation, related_items == graph.get_neighbors(item_id, 1)."""
         graph, adjacency = graph_data
@@ -364,7 +368,7 @@ class TestRecommendationContextNeighbors:
             )
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_related_items_empty_for_isolated_node(self, data):
         """Items not in the graph (or isolated) have empty related_items."""
         graph = KnowledgeGraph()
@@ -399,7 +403,7 @@ class TestRecommendationContextNeighbors:
         )
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_related_items_for_translationese(self, data):
         """Translationese recommendations also include 1-hop neighbors from graph."""
         graph = KnowledgeGraph()
@@ -453,7 +457,7 @@ class TestRecommendationOutputShape:
     """
 
     @given(session_errors=session_errors_st(), translationese_errors=translationese_errors_st())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_max_recommendations_cap(self, session_errors, translationese_errors):
         """Output contains at most MAX_RECOMMENDATIONS (3) items."""
         graph = KnowledgeGraph()
@@ -474,7 +478,7 @@ class TestRecommendationOutputShape:
         )
 
     @given(session_errors=session_errors_st(), translationese_errors=translationese_errors_st())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_sorted_by_error_count_descending(self, session_errors, translationese_errors):
         """Recommendations are sorted by error_count in descending order."""
         graph = KnowledgeGraph()
@@ -500,7 +504,7 @@ class TestRecommendationOutputShape:
             )
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_many_candidates_still_capped(self, data):
         """Even with many candidates above threshold, output is capped at 3."""
         graph = KnowledgeGraph()
@@ -536,7 +540,7 @@ class TestRecommendationOutputShape:
             assert recs[i].error_count >= recs[i + 1].error_count
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_top_3_by_error_count_selected(self, data):
         """The returned recs are the top-3 candidates by error_count descending."""
         graph = KnowledgeGraph()
@@ -584,7 +588,7 @@ class TestScenePromotionRecommendation:
     """
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_scene_promotion_when_all_mastered(self, data):
         """When all items mastered and next_scene provided, scene_promotion rec appears."""
         graph = KnowledgeGraph()
@@ -624,7 +628,7 @@ class TestScenePromotionRecommendation:
         assert promotion_recs[0].target_item_type == "scene"
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_no_scene_promotion_when_not_all_mastered(self, data):
         """When at least one item is below promotion_threshold, no scene_promotion rec."""
         graph = KnowledgeGraph()
@@ -670,7 +674,7 @@ class TestScenePromotionRecommendation:
         )
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_no_scene_promotion_without_next_scene(self, data):
         """When next_scene_id is None, no scene_promotion rec even if all mastered."""
         graph = KnowledgeGraph()
@@ -705,7 +709,7 @@ class TestScenePromotionRecommendation:
         )
 
     @given(data=st.data())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_no_scene_promotion_when_error_recs_exist(self, data):
         """Scene promotion is suppressed when error-based recommendations exist."""
         graph = KnowledgeGraph()

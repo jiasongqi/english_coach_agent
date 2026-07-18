@@ -1,0 +1,44 @@
+scene_id: "banking_l1"
+name: "At the Bank"
+level: "L1"
+goal: "Open a bank account and ask about fees"
+difficulty: "basic"
+
+required_patterns:
+  - "I'd like to ..."
+required_words:
+  - "account"
+  - "money"
+  - "card"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hello! How can I help you today?"
+  - role: "user"
+    expected: "I'd like to open an account."
+  - role: "coach"
+    text: "Sure. Do you have your ID card?"
+  - role: "user"
+    expected: "Yes, here is my card."
+  - role: "coach"
+    text: "You need to put some money in the account."
+  - role: "user"
+    expected: "How much money do I need?"
+
+progression:
+  - id: open_account
+    required_words:
+      - account
+  - id: show_id
+    required_words:
+      - card
+  - id: deposit
+    required_words:
+      - money
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

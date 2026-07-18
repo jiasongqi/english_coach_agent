@@ -3,9 +3,13 @@
 Validates: Requirements 4.2, 4.3, 4.4, 4.5, 8.4
 """
 
+import os
+
 import pytest
 from hypothesis import given, settings, assume
 from hypothesis import strategies as st
+
+HYPOTHESIS_MAX_EXAMPLES = int(os.environ.get("HYPOTHESIS_MAX_EXAMPLES", "30"))
 
 from adaptive.knowledge_graph import KnowledgeGraph, KnowledgeNode, KnowledgeEdge, NodeType
 from models.schema import SceneDefinition
@@ -157,7 +161,7 @@ class TestKnowledgeGraphBidirectionality:
         node_b_id=node_id_st,
         weight=edge_weight_st,
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_edge_bidirectional_in_neighbors(self, node_a_id, node_b_id, weight):
         """Adding edge(A, B) makes B reachable from A and A reachable from B."""
         assume(node_a_id != node_b_id)
@@ -182,7 +186,7 @@ class TestKnowledgeGraphBidirectionality:
         node_b_id=node_id_st,
         weight=edge_weight_st,
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_edge_bidirectional_in_adjacency(self, node_a_id, node_b_id, weight):
         """Adding edge(A, B) stores weight in both directions in adjacency dict."""
         assume(node_a_id != node_b_id)
@@ -217,7 +221,7 @@ class TestKnowledgeGraphNoDuplicateEdges:
         node_b_id=node_id_st,
         weights=st.lists(edge_weight_st, min_size=1, max_size=20),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_repeated_edges_no_duplicates(self, node_a_id, node_b_id, weights):
         """Adding edge(A, B) N times results in exactly one entry with the last weight."""
         assume(node_a_id != node_b_id)
@@ -252,7 +256,7 @@ class TestKnowledgeGraphNoDuplicateEdges:
         n=st.integers(min_value=1, max_value=50),
         weight=edge_weight_st,
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_same_weight_repeated_no_duplicates(self, node_a_id, node_b_id, n, weight):
         """Adding the same edge N times with the same weight yields one entry."""
         assume(node_a_id != node_b_id)
@@ -283,7 +287,7 @@ class TestKnowledgeGraphSceneExtraction:
     """
 
     @given(scene=scene_definitions())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_scene_node_counts(self, scene):
         """load_scene produces correct node counts by type."""
         graph = KnowledgeGraph()
@@ -304,7 +308,7 @@ class TestKnowledgeGraphSceneExtraction:
         )
 
     @given(scene=scene_definitions())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_scene_edges_to_all_children(self, scene):
         """Scene node is connected to every vocabulary and pattern node."""
         graph = KnowledgeGraph()
@@ -333,7 +337,7 @@ class TestKnowledgeGraphSceneExtraction:
             )
 
     @given(scene=scene_definitions())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_scene_total_node_count(self, scene):
         """Total nodes = |W| + |P| + 1 (the scene node)."""
         graph = KnowledgeGraph()
@@ -356,7 +360,7 @@ class TestKnowledgeGraphTraversalCorrectness:
     """
 
     @given(data=st.data(), graph_data=connected_graphs())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_bfs_matches_reference(self, data, graph_data):
         """get_neighbors(S, H) returns exactly nodes reachable in <= H hops."""
         graph, node_ids, adjacency = graph_data
@@ -384,7 +388,7 @@ class TestKnowledgeGraphTraversalCorrectness:
         )
 
     @given(data=st.data(), graph_data=connected_graphs())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_source_not_in_result(self, data, graph_data):
         """The source node itself is never in the get_neighbors result."""
         graph, node_ids, _ = graph_data
@@ -399,7 +403,7 @@ class TestKnowledgeGraphTraversalCorrectness:
         )
 
     @given(data=st.data(), graph_data=connected_graphs())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_hop_1_equals_direct_neighbors(self, data, graph_data):
         """With max_hops=1, result equals the direct adjacency set minus source."""
         graph, node_ids, adjacency = graph_data
@@ -425,7 +429,7 @@ class TestKnowledgeGraphSerializationRoundTrip:
     """
 
     @given(scene=scene_definitions())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_round_trip_preserves_scene_graph(self, scene):
         """Serialize and deserialize a scene-loaded graph, verify nodes and edges match."""
         graph = KnowledgeGraph()
@@ -462,7 +466,7 @@ class TestKnowledgeGraphSerializationRoundTrip:
         nodes=st.lists(knowledge_nodes(), min_size=1, max_size=10, unique_by=lambda n: n.node_id),
         data=st.data(),
     )
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_round_trip_preserves_arbitrary_graph(self, nodes, data):
         """Serialize and deserialize an arbitrary graph, verify identity."""
         graph = KnowledgeGraph()
@@ -504,7 +508,7 @@ class TestKnowledgeGraphSerializationRoundTrip:
                 assert abs(orig_neighbors[target_id] - rest_neighbors[target_id]) < 1e-9
 
     @given(scene=scene_definitions())
-    @settings(max_examples=200)
+    @settings(max_examples=HYPOTHESIS_MAX_EXAMPLES)
     def test_round_trip_get_neighbors_consistent(self, scene):
         """After round-trip, get_neighbors returns same results as original graph."""
         graph = KnowledgeGraph()

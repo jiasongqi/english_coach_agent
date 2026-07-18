@@ -1,0 +1,60 @@
+.bar {
+  margin: 0 16px 8px;
+  padding: 10px 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.modeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.modeBadge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: rgba(108, 92, 231, 0.12);
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.modeHint {
+  font-size: 12px;
+  color: var(--t3);
+}
+
+.goal {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--t2);
+  line-height: 1.4;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chipWord {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 217, 61, 0.12);
+  color: var(--gold);
+  border: 1px solid rgba(255, 217, 61, 0.25);
+}
+
+.chipPattern {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(108, 92, 231, 0.1);
+  color: var(--accent2);
+  border: 1px solid rgba(108, 92, 231, 0.2);
+}

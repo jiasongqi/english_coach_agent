@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable, Dict, List, Optional, Any
 
+from tools.file_lock import safe_write_json
+
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DEFAULT_MEMORY_PATH = os.path.join(_PROJECT_ROOT, "memory")
 
@@ -288,7 +290,6 @@ class AchievementManager:
         return AchievementData()
 
     def _save(self) -> None:
-        os.makedirs(self.base_path, exist_ok=True)
         payload = {
             "achievements": {
                 ach_id: {
@@ -301,5 +302,4 @@ class AchievementManager:
             },
             "total_unlocked": self.data.total_unlocked,
         }
-        with open(self.filepath, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+        safe_write_json(self.filepath, payload, indent=2)

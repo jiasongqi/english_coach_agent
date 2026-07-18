@@ -1,0 +1,53 @@
+scene_id: "ordering_delivery_l2"
+name: "Ordering Food Delivery"
+level: "L2"
+goal: "Order food delivery by phone and give your address"
+difficulty: "intermediate"
+
+required_patterns:
+  - "I'd like to order ..."
+  - "My address is ..."
+required_words:
+  - "deliver"
+  - "address"
+  - "order"
+  - "minutes"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hello, Pizza Express! How can I help you?"
+  - role: "user"
+    expected: "I'd like to order a large pizza for delivery."
+  - role: "coach"
+    text: "Sure! What would you like on it?"
+  - role: "user"
+    expected: "Pepperoni and mushrooms, please."
+  - role: "coach"
+    text: "Got it. What's your address?"
+  - role: "user"
+    expected: "My address is 42 Oak Street, apartment 5."
+  - role: "coach"
+    text: "That'll be 30 minutes. Is that okay?"
+  - role: "user"
+    expected: "That's fine. How much is the order?"
+
+progression:
+  - id: place_order
+    required_words:
+      - order
+  - id: give_address
+    required_patterns:
+      - "My address is"
+    required_words:
+      - address
+  - id: confirm_delivery
+    required_words:
+      - deliver
+      - minutes
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 3
+  max_rounds: 8
+
+mode: "free"

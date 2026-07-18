@@ -1,0 +1,54 @@
+scene_id: "negotiation_l3"
+name: "Business Negotiation"
+level: "L3"
+goal: "Negotiate a deal with a supplier"
+difficulty: "advanced"
+
+required_patterns:
+  - "We can offer ..."
+  - "I'm afraid that ..."
+  - "Let's compromise on ..."
+required_words:
+  - "price"
+  - "discount"
+  - "delivery"
+  - "contract"
+
+dialogue_script:
+  - role: "coach"
+    text: "Thank you for meeting with us. Let's discuss the terms."
+  - role: "user"
+    expected: "We can offer a lower price if you order more."
+  - role: "coach"
+    text: "The price is still too high. Can you give us a discount?"
+  - role: "user"
+    expected: "I'm afraid that's our best price. But we can offer free delivery."
+  - role: "coach"
+    text: "We need delivery within two weeks."
+  - role: "user"
+    expected: "Let's compromise on three weeks. We'll sign the contract today."
+
+progression:
+  - id: opening_offer
+    required_patterns:
+      - "We can offer"
+    required_words:
+      - price
+  - id: counter_offer
+    required_patterns:
+      - "I'm afraid that"
+    required_words:
+      - discount
+  - id: compromise
+    required_patterns:
+      - "Let's compromise on"
+    required_words:
+      - delivery
+      - contract
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 3
+  max_rounds: 8
+
+mode: "free"

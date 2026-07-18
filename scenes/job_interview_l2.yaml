@@ -1,0 +1,60 @@
+scene_id: "job_interview_l2"
+name: "Job Interview"
+level: "L2"
+goal: "Introduce yourself professionally and answer common interview questions"
+difficulty: "intermediate"
+
+required_patterns:
+  - "I have experience in ..."
+  - "I'm interested in ..."
+  - "My strength is ..."
+required_words:
+  - "experience"
+  - "skills"
+  - "team"
+  - "company"
+  - "position"
+
+dialogue_script:
+  - role: "coach"
+    text: "Welcome! Please tell me about yourself."
+  - role: "user"
+    expected: "I have experience in teaching. I worked at a language school for three years."
+  - role: "coach"
+    text: "That's great. Why are you interested in this position?"
+  - role: "user"
+    expected: "I'm interested in this position because I love working with people."
+  - role: "coach"
+    text: "What would you say is your greatest strength?"
+  - role: "user"
+    expected: "My strength is that I'm a good team player. I work well with others."
+  - role: "coach"
+    text: "Do you have any questions about our company?"
+  - role: "user"
+    expected: "Yes, what skills are most important for this position?"
+
+progression:
+  - id: self_introduction
+    required_words:
+      - experience
+  - id: motivation
+    required_patterns:
+      - "I'm interested in"
+    required_words:
+      - position
+  - id: strengths
+    required_patterns:
+      - "My strength is"
+    required_words:
+      - team
+  - id: ask_questions
+    required_words:
+      - company
+      - skills
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 3
+  max_rounds: 8
+
+mode: "free"

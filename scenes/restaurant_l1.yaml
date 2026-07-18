@@ -4,35 +4,48 @@ level: "L1"
 goal: "Order one food and one drink, and confirm the price"
 difficulty: "basic"
 
+# Variation pools — each replay picks a random combination
+variations:
+  food:
+    - [pizza, burger, sandwich]
+    - [juice, water, lemonade]
+  greeting:
+    - "Hello! Can I help you?"
+    - "Hi there! What would you like?"
+    - "Welcome! Ready to order?"
+  price:
+    - "10 dollars"
+    - "8 dollars"
+    - "12 dollars"
+
 required_patterns:
   - "I'd like ..."
 required_words:
-  - "pizza"
-  - "juice"
-  - "burger"
+  - "{food_0}"
+  - "{food_1}"
+  - "price"
 
 dialogue_script:
   - role: "coach"
-    text: "Hello! Can I help you?"
+    text: "{greeting}"
   - role: "user"
-    expected: "I'd like a pizza, please."
+    expected: "I'd like a {food_0}, please."
   - role: "coach"
     text: "Anything to drink?"
   - role: "user"
-    expected: "I'd like a juice."
+    expected: "I'd like a {food_1}."
   - role: "coach"
-    text: "That's 10 dollars."
+    text: "That's {price}."
   - role: "user"
     expected: "Thank you."
 
 progression:
   - id: order_food
     required_words:
-      - pizza
-      - burger
+      - "{food_0}"
   - id: order_drink
     required_words:
-      - juice
+      - "{food_1}"
   - id: confirm_price
     required_patterns:
       - thank

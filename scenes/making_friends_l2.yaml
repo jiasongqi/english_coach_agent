@@ -1,0 +1,54 @@
+scene_id: "making_friends_l2"
+name: "Making Friends at a Party"
+level: "L2"
+goal: "Start a conversation and find common interests"
+difficulty: "intermediate"
+
+required_patterns:
+  - "I'm from ..."
+  - "I enjoy ..."
+  - "What do you do ..."
+required_words:
+  - "hobby"
+  - "enjoy"
+  - "from"
+  - "work"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hi! I don't think we've met. I'm Alex."
+  - role: "user"
+    expected: "Hi Alex! I'm from China. Nice to meet you."
+  - role: "coach"
+    text: "Nice to meet you too! What do you do for work?"
+  - role: "user"
+    expected: "I work in IT. What do you do?"
+  - role: "coach"
+    text: "I'm a teacher. Do you have any hobbies?"
+  - role: "user"
+    expected: "I enjoy reading and playing basketball. What about you?"
+  - role: "coach"
+    text: "I love hiking! We should go sometime."
+  - role: "user"
+    expected: "That sounds great! I'd enjoy that."
+
+progression:
+  - id: introduction
+    required_words:
+      - from
+  - id: work_talk
+    required_words:
+      - work
+  - id: hobbies
+    required_patterns:
+      - "I enjoy"
+    required_words:
+      - hobby
+      - enjoy
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 3
+  max_rounds: 8
+
+mode: "free"

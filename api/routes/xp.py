@@ -2,23 +2,23 @@
 
 import os
 import sys
-from fastapi import APIRouter
+
+from fastapi import APIRouter, Depends
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from adaptive.xp import XPManager
+from api.dependencies import get_memory_path
 
 router = APIRouter(prefix="/api/xp", tags=["xp"])
 
-MEMORY_DIR = os.path.join(PROJECT_ROOT, "memory")
-
 
 @router.get("")
-def get_xp():
+def get_xp(memory_dir: str = Depends(get_memory_path)):
     """Return XP info matching frontend XpInfo type."""
-    mgr = XPManager(base_path=MEMORY_DIR)
+    mgr = XPManager(base_path=memory_dir)
     info = mgr.get_level_info()
     today = mgr.get_today_xp()
     level = info["current_level"]
@@ -33,9 +33,9 @@ def get_xp():
 
 
 @router.get("/history")
-def get_xp_history(limit: int = 10):
+def get_xp_history(limit: int = 10, memory_dir: str = Depends(get_memory_path)):
     """Return recent XP history as array matching XpHistoryItem[]."""
-    mgr = XPManager(base_path=MEMORY_DIR)
+    mgr = XPManager(base_path=memory_dir)
     records = mgr.get_recent_history(limit)
     return [
         {

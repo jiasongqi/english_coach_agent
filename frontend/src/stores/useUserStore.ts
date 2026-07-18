@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { UserBasic, UserMemory, Level, MasteryUpdates } from '@/types';
 import { userApi } from '@/services/userApi';
+import { ensureAuth } from '@/services/authApi';
 
 interface UserState {
   userBasic: UserBasic | null;
@@ -21,6 +22,7 @@ export const useUserStore = create<UserState>((set, get) => ({
   fetchProfile: async () => {
     set({ isLoading: true, error: null });
     try {
+      await ensureAuth();
       const data = await userApi.getProfile();
       set({ userBasic: data.userBasic, memory: data.memory, isLoading: false });
     } catch (e) {

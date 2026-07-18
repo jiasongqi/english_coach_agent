@@ -6,6 +6,7 @@ import { MasteryRing } from '@/components/progress/MasteryRing';
 import { VocabList } from '@/components/progress/VocabList';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { apiGet } from '@/services/apiClient';
+import { metricsApi, type LearningMetricsSummary } from '@/services/metricsApi';
 import type { ProgressData, XpInfo } from '@/types';
 import { MISTAKE_LABELS } from '@/utils/constants';
 import { formatDuration } from '@/utils/formatters';
@@ -41,6 +42,7 @@ export function ProgressPage() {
   const { userBasic, fetchProfile } = useUserStore();
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [xp, setXp] = useState<XpInfo | null>(null);
+  const [metrics, setMetrics] = useState<LearningMetricsSummary | null>(null);
   const [activeTab, setActiveTab] = useState<'vocab' | 'grammar' | 'errors'>('vocab');
 
   useEffect(() => {
@@ -51,9 +53,11 @@ export function ProgressPage() {
     Promise.all([
       apiGet<ProgressData>('/api/progress').catch(() => FALLBACK_PROGRESS),
       apiGet<XpInfo>('/api/xp').catch(() => FALLBACK_XP),
-    ]).then(([p, x]) => {
+      metricsApi.getLearningMetrics().catch(() => null),
+    ]).then(([p, x, m]) => {
       setProgress(p);
       setXp(x);
+      setMetrics(m);
       clearTimeout(timer);
     });
   }, [fetchProfile]);
@@ -143,6 +147,59 @@ export function ProgressPage() {
           </div>
         )}
       </div>
+
+      {/* Learning Insights (from metrics API) */}
+      {metrics && metrics.total_sessions > 0 && (
+        <div className={styles.suggestCard}>
+          <div className={styles.suggestTitle}>📊 学习洞察</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '8px' }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: '#22c55e' }}>
+                {metrics.effectiveness_score}
+              </div>
+              <div style={{ fontSize: '12px', color: '#94a3b8' }}>效果评分</div>
+            </div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: '#3b82f6' }}>
+                {metrics.total_sessions}
+              </div>
+              <div style={{ fontSize: '12px', color: '#94a3b8' }}>练习次数</div>
+            </div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: '#f59e0b' }}>
+                {metrics.velocity.words_per_session}
+              </div>
+              <div style={{ fontSize: '12px', color: '#94a3b8' }}>新词/次</div>
+            </div>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: '24px', fontWeight: 700, color: metrics.velocity.improvement_rate >= 0 ? '#22c55e' : '#ef4444' }}>
+                {metrics.velocity.improvement_rate >= 0 ? '↑' : '↓'} {Math.abs(metrics.velocity.improvement_rate * 100).toFixed(0)}%
+              </div>
+              <div style={{ fontSize: '12px', color: '#94a3b8' }}>进步趋势</div>
+            </div>
+          </div>
+          {metrics.accuracy_trend.length > 1 && (
+            <div style={{ marginTop: '12px' }}>
+              <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>准确率趋势</div>
+              <div style={{ display: 'flex', gap: '2px', alignItems: 'flex-end', height: '40px' }}>
+                {metrics.accuracy_trend.map((acc, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      flex: 1,
+                      height: `${acc * 100}%`,
+                      background: acc >= 0.7 ? '#22c55e' : acc >= 0.4 ? '#f59e0b' : '#ef4444',
+                      borderRadius: '2px 2px 0 0',
+                      minHeight: '4px',
+                    }}
+                    title={`${(acc * 100).toFixed(0)}%`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* XP Card */}
       <div className={styles.xpCard}>

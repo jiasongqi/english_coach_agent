@@ -228,11 +228,18 @@
   resize: none;
   outline: none;
   line-height: 1.5;
-  margin-bottom: var(--space-md);
+  margin-bottom: var(--space-sm);
 }
 
 .textarea::placeholder {
   color: var(--t3);
+}
+
+.fcHint {
+  margin: 0 0 var(--space-md);
+  font-size: var(--font-xs);
+  color: var(--t3);
+  line-height: 1.4;
 }
 
 .hintRow {

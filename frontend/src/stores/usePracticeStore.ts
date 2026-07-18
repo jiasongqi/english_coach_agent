@@ -17,6 +17,8 @@ interface PracticeState {
   lastImprovement: string | null;
   connectionStatus: ConnectionStatus;
   consecutiveFail: number;
+  /** id of the ChatMessage currently receiving coach_reply_delta chunks, if any. */
+  streamingMessageId: string | null;
 
   // Gamification
   totalXp: number;
@@ -33,6 +35,16 @@ interface PracticeState {
   showXpToast: boolean;
   xpToastMessage: string;
   sceneTheme: SceneThemeData | null;
+  sceneGoal: string;
+  vocabHints: string[];
+  patternHints: string[];
+
+  // Evaluation details for FeedbackCard
+  lastMistakes: string[];
+  lastTranslationTone: boolean;
+  lastUserText: string;
+  lastPass: boolean;
+  showFeedback: boolean;
 
   startSession: (sceneId: string) => void;
   sendMessage: (text: string) => void;
@@ -40,7 +52,7 @@ interface PracticeState {
   endSession: () => void;
   dismissScoreCard: () => void;
   _handleWsMessage: (msg: WsServerMessage) => void;
-  _addMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
+  _addMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => string;
   reset: () => void;
 }
 
@@ -60,6 +72,7 @@ const initialState = {
   lastImprovement: null as string | null,
   connectionStatus: 'disconnected' as ConnectionStatus,
   consecutiveFail: 0,
+  streamingMessageId: null as string | null,
   // Gamification
   totalXp: 0,
   level: 1,
@@ -75,6 +88,15 @@ const initialState = {
   showXpToast: false,
   xpToastMessage: '',
   sceneTheme: null as SceneThemeData | null,
+  sceneGoal: '',
+  vocabHints: [] as string[],
+  patternHints: [] as string[],
+  // Evaluation details
+  lastMistakes: [] as string[],
+  lastTranslationTone: false,
+  lastUserText: '',
+  lastPass: false,
+  showFeedback: false,
 };
 
 export const usePracticeStore = create<PracticeState>((set, get) => ({
@@ -95,7 +117,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if (isProcessing || !text.trim()) return;
 
     get()._addMessage({ role: 'user', text });
-    set({ isProcessing: true, choices: null });
+    set({ isProcessing: true, choices: null, showFeedback: false, streamingMessageId: null });
     wsClient.send({ type: 'user_input', text });
   },
 
@@ -104,7 +126,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
     if (isProcessing) return;
 
     get()._addMessage({ role: 'user', text: choice.text });
-    set({ isProcessing: true, choices: null });
+    set({ isProcessing: true, choices: null, showFeedback: false, streamingMessageId: null });
     wsClient.send({ type: 'user_choice', choice: choice.label, text: choice.text });
   },
 
@@ -120,10 +142,36 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
 
   _handleWsMessage: (msg) => {
     switch (msg.type) {
+      case 'session_ready':
       case 'session_started':
+        if (msg.type === 'session_ready') {
+          get()._addMessage({
+            role: 'coach',
+            text: msg.text,
+            choices: msg.choices ?? undefined,
+          });
+          set({
+            sessionId: msg.sessionId,
+            mode: msg.mode === 'choice' ? 'choice' : 'free',
+            sceneGoal: msg.goal || '',
+            vocabHints: msg.vocabHints || [],
+            patternHints: msg.patternHints || [],
+            choices: msg.choices,
+            currentStep: msg.metadata.currentStep,
+            sceneComplete: msg.metadata.sceneComplete,
+            lastImprovement: msg.metadata.improvementPoint,
+            isProcessing: false,
+            consecutiveFail: msg.metadata.consecutiveFail,
+            connectionStatus: 'connected',
+          });
+          break;
+        }
         set({
           sessionId: msg.sessionId,
-          mode: msg.mode,
+          mode: msg.mode === 'choice' ? 'choice' : 'free',
+          sceneGoal: msg.goal || '',
+          vocabHints: msg.vocabHints || [],
+          patternHints: msg.patternHints || [],
           connectionStatus: 'connected',
         });
         break;
@@ -145,21 +193,97 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
         break;
 
       case 'evaluation': {
-        // Update last user message with evaluation info
-        const { messages } = get();
-        const lastUserMsgIdx = [...messages].reverse().findIndex(m => m.role === 'user');
+        // Store evaluation details for FeedbackCard — show immediately on pass/fail.
+        // Keep isProcessing true until coach_reply / coach_reply_done / scene_completed
+        // so choice mode does not flash an empty "loading options" state with no
+        // next A/B/C yet (and so we do not spin forever when the scene just ended).
+        const { messages: evalMsgs } = get();
+        const lastUserMsgIdx = [...evalMsgs].reverse().findIndex(m => m.role === 'user');
+        const userText = lastUserMsgIdx >= 0 ? evalMsgs[evalMsgs.length - 1 - lastUserMsgIdx].text : '';
         if (lastUserMsgIdx >= 0) {
-          const idx = messages.length - 1 - lastUserMsgIdx;
-          const updated = [...messages];
+          const idx = evalMsgs.length - 1 - lastUserMsgIdx;
+          const updated = [...evalMsgs];
           updated[idx] = {
             ...updated[idx],
             evaluation: {
               pass: msg.pass,
-              improvementPoint: undefined,
+              improvementPoint: msg.improvementPoint ?? undefined,
+              mistakes: msg.mistakes || [],
+              grammarScore: msg.grammarScore,
+              vocabScore: msg.vocabScore,
+              fluencyScore: msg.fluencyScore,
+              translationTone: msg.translationTone || false,
             },
           };
           set({ messages: updated });
         }
+        set({
+          lastMistakes: msg.mistakes || [],
+          lastTranslationTone: msg.translationTone || false,
+          lastUserText: userText,
+          lastPass: msg.pass,
+          lastImprovement: msg.improvementPoint ?? get().lastImprovement,
+          lastGrammarScore: msg.grammarScore,
+          lastVocabScore: msg.vocabScore,
+          lastFluencyScore: msg.fluencyScore,
+          showFeedback: true,
+        });
+        break;
+      }
+
+      case 'scene_completed': {
+        get()._addMessage({
+          role: 'coach',
+          text: msg.text,
+        });
+        set({
+          sceneComplete: true,
+          choices: null,
+          isProcessing: false,
+          streamingMessageId: null,
+          currentStep: msg.metadata.currentStep,
+          lastImprovement: msg.metadata.improvementPoint,
+          consecutiveFail: msg.metadata.consecutiveFail,
+        });
+        break;
+      }
+
+      case 'coach_reply_delta': {
+        const { streamingMessageId } = get();
+        if (streamingMessageId == null) {
+          // First chunk — create the bubble now. Free mode can hide the typing
+          // indicator; choice mode keeps isProcessing until choices arrive.
+          const id = get()._addMessage({ role: 'coach', text: msg.textChunk, isStreaming: true });
+          set({
+            streamingMessageId: id,
+            isProcessing: get().mode === 'choice',
+          });
+        } else {
+          set((state) => ({
+            messages: state.messages.map((m) =>
+              m.id === streamingMessageId ? { ...m, text: m.text + msg.textChunk } : m
+            ),
+          }));
+        }
+        break;
+      }
+
+      case 'coach_reply_done': {
+        const { streamingMessageId } = get();
+        set((state) => ({
+          messages: streamingMessageId == null
+            ? state.messages
+            : state.messages.map((m) =>
+                m.id === streamingMessageId ? { ...m, isStreaming: false } : m
+              ),
+          streamingMessageId: null,
+          choices: msg.choices,
+          currentStep: msg.metadata.currentStep,
+          sceneComplete: msg.metadata.sceneComplete,
+          lastImprovement: msg.metadata.improvementPoint,
+          isProcessing: false,
+          consecutiveFail: msg.metadata.consecutiveFail,
+        }));
         break;
       }
 
@@ -168,12 +292,35 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
           role: 'system',
           text: msg.message,
         });
-        set({ isProcessing: false });
+        set({ isProcessing: false, streamingMessageId: null });
+        break;
+
+      case 'processing':
+        // keep isProcessing true — backend is working on LLM
+        break;
+
+      case 'disconnected':
+        set({ connectionStatus: 'disconnected', isProcessing: false });
         break;
 
       case 'session_ended':
         wsClient.disconnect();
-        set({ connectionStatus: 'disconnected' });
+        set({ connectionStatus: 'disconnected', isProcessing: false });
+        break;
+
+      // Connection lifecycle
+      case 'connected':
+        set({ connectionStatus: 'connected' });
+        break;
+
+      case 'reconnecting':
+        set({ connectionStatus: 'connecting' });
+        break;
+
+      case 'scene_matched':
+        if (msg.theme) {
+          set({ sceneTheme: msg.theme });
+        }
         break;
 
       // ---- Gamification messages ----
@@ -197,7 +344,7 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
           lastGrammarScore: msg.grammarScore,
           lastVocabScore: msg.vocabScore,
           lastFluencyScore: msg.fluencyScore,
-          showScoreCard: true,
+          showScoreCard: get().mode !== 'choice',
         });
         break;
 
@@ -209,22 +356,18 @@ export const usePracticeStore = create<PracticeState>((set, get) => ({
       case 'notebook_added':
         console.log('Added to notebook:', msg.sentence);
         break;
-
-      case 'scene_matched':
-        if (msg.theme) {
-          set({ sceneTheme: msg.theme });
-        }
-        break;
     }
   },
 
   _addMessage: (msg) => {
+    const id = genId();
     set((state) => ({
       messages: [
         ...state.messages,
-        { ...msg, id: genId(), timestamp: Date.now() },
+        { ...msg, id, timestamp: Date.now() },
       ],
     }));
+    return id;
   },
 
   reset: () => {

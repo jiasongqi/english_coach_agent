@@ -11,8 +11,15 @@ export interface ChatMessage {
   text: string;
   timestamp: number;
   choices?: ChoiceOption[];
+  /** True while a coach reply is still being streamed in via `coach_reply_delta`. */
+  isStreaming?: boolean;
   evaluation?: {
     pass: boolean;
     improvementPoint?: string;
+    mistakes?: string[];
+    grammarScore?: number;
+    vocabScore?: number;
+    fluencyScore?: number;
+    translationTone?: boolean;
   };
 }

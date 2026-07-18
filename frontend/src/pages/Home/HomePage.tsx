@@ -7,47 +7,66 @@ import { SceneCard } from '@/components/scene/SceneCard';
 import { StreakBadge } from '@/components/progress/StreakBadge';
 import { XpProgressBar } from '@/components/feedback/XpProgressBar';
 import { xpApi } from '@/services/xpApi';
+import { apiGet } from '@/services/apiClient';
+import { wsClient } from '@/services/wsClient';
+import { ensureAuth } from '@/services/authApi';
 import type { XpInfo } from '@/types';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import styles from './HomePage.module.css';
 
-// ---- Preset Quick Scenes (instant, no API call) ----
+interface DailyTask {
+  taskId: string;
+  taskType: string;
+  titleZh: string;
+  descriptionZh: string;
+  sceneId: string;
+  estimatedMinutes: number;
+  completed: boolean;
+}
+
+interface DailyTasksResponse {
+  date: string;
+  tasks: DailyTask[];
+  completion: { completed: number; total: number };
+}
+
+// ---- Preset Quick Scenes (matched to backend scene IDs) ----
 const QUICK_SCENES = [
   {
-    sceneId: 'coffee_chat',
-    name: '同事闲聊',
-    icon: '💬',
+    sceneId: 'restaurant_l1',
+    name: '餐厅点餐',
+    icon: '🍔',
     gradient: 'linear-gradient(135deg, #3e2723 0%, #5d4037 100%)',
     accent: '#ffb74d',
-    difficulty: 'A2',
-    desc: '日常社交无压力',
+    difficulty: 'L1',
+    desc: '快餐店点单对话',
   },
   {
-    sceneId: 'work_meeting',
-    name: '工作周会',
-    icon: '💼',
+    sceneId: 'coffee_shop_l1',
+    name: '咖啡店',
+    icon: '☕',
     gradient: 'linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%)',
     accent: '#4fc3f7',
-    difficulty: 'B1',
-    desc: '学会在会议上发言',
+    difficulty: 'L1',
+    desc: '点一杯咖啡',
   },
   {
-    sceneId: 'job_interview',
+    sceneId: 'job_interview_l2',
     name: '英文面试',
     icon: '🎯',
     gradient: 'linear-gradient(135deg, #1a1124 0%, #4a148c 100%)',
     accent: '#ce93d8',
-    difficulty: 'B2',
+    difficulty: 'L2',
     desc: '面试自信不卡壳',
   },
   {
-    sceneId: 'travel',
-    name: '出国旅行',
-    icon: '✈️',
+    sceneId: 'doctor_visit_l2',
+    name: '看医生',
+    icon: '🏥',
     gradient: 'linear-gradient(135deg, #001a33 0%, #0288d1 100%)',
     accent: '#4fc3f7',
-    difficulty: 'A2',
-    desc: '机场酒店全搞定',
+    difficulty: 'L2',
+    desc: '描述症状听医嘱',
   },
 ];
 
@@ -57,14 +76,19 @@ export function HomePage() {
   const { userBasic, isLoading: userLoading, fetchProfile } = useUserStore();
 
   const [xpInfo, setXpInfo] = useState<XpInfo | null>(null);
+  const [dailyTasks, setDailyTasks] = useState<DailyTasksResponse | null>(null);
   const [isRandomizing, setIsRandomizing] = useState(false);
   const [quickStartSceneId, setQuickStartSceneId] = useState<string | null>(null);
+  const [customDesc, setCustomDesc] = useState('');
   const prefetchedRef = useRef(false);
 
   useEffect(() => {
     fetchSceneList();
     fetchProfile();
     xpApi.getXp().then(setXpInfo).catch(() => {});
+    apiGet<DailyTasksResponse>('/api/daily-tasks').then(setDailyTasks).catch(() => {});
+    void ensureAuth();
+    wsClient.warmConnection();
   }, [fetchSceneList, fetchProfile]);
 
   // Pre-fetch a random scene on page load so clicking "random" is instant
@@ -181,6 +205,59 @@ export function HomePage() {
         </div>
       </div>
 
+      {/* ===== Daily Tasks ===== */}
+      {dailyTasks && dailyTasks.tasks.length > 0 && (
+        <div className={styles.section}>
+          <h2 className={styles.sectionTitle}>
+            📋 今日任务 · {dailyTasks.completion.completed}/{dailyTasks.completion.total} 完成
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {dailyTasks.tasks.slice(0, 4).map((task) => (
+              <button
+                key={task.taskId}
+                onClick={() => task.sceneId && navigate(`/practice/${task.sceneId}`)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px',
+                  padding: '12px 16px',
+                  borderRadius: '12px',
+                  border: task.completed
+                    ? '1px solid rgba(34, 197, 94, 0.3)'
+                    : '1px solid rgba(148, 163, 184, 0.2)',
+                  background: task.completed
+                    ? 'rgba(34, 197, 94, 0.08)'
+                    : 'rgba(30, 41, 59, 0.6)',
+                  cursor: task.completed ? 'default' : 'pointer',
+                  textAlign: 'left',
+                  width: '100%',
+                }}
+              >
+                <span style={{ fontSize: '20px' }}>
+                  {task.completed ? '✅' : task.taskType === 'review' ? '🔄' : '🎯'}
+                </span>
+                <div style={{ flex: 1 }}>
+                  <div style={{
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    color: task.completed ? '#86efac' : '#e2e8f0',
+                    textDecoration: task.completed ? 'line-through' : 'none',
+                  }}>
+                    {task.titleZh}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
+                    {task.descriptionZh} · ~{task.estimatedMinutes}min
+                  </div>
+                </div>
+                {!task.completed && (
+                  <span style={{ color: '#94a3b8', fontSize: '14px' }}>→</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* ===== Scene Grid ===== */}
       <div className={styles.section}>
         <h2 className={styles.sectionTitle}>🔥 痛点场景 · 点击进入</h2>
@@ -197,45 +274,45 @@ export function HomePage() {
         <textarea
           className={styles.textarea}
           rows={2}
-          placeholder="例：明天要跟美国老板汇报项目 Bug..."
-          id="free-input"
+          placeholder="例：明天要跟美国老板汇报项目进度… / 去医院看医生…"
+          value={customDesc}
+          onChange={(e) => setCustomDesc(e.target.value)}
         />
+        <p className={styles.fcHint}>
+          会匹配现有练习场景（餐厅、咖啡店、面试、看病等），描述里带上关键词更准
+        </p>
         <div className={styles.hintRow}>
           <button
             className={styles.hintChip}
-            onClick={() => {
-              const el = document.getElementById('free-input') as HTMLTextAreaElement;
-              if (el) el.value = '在星巴克点一杯燕麦拿铁，跟咖啡师聊天';
-            }}
+            onClick={() => setCustomDesc('在星巴克点一杯燕麦拿铁，跟咖啡师聊天')}
           >
             ☕ 咖啡店闲聊
           </button>
           <button
             className={styles.hintChip}
-            onClick={() => {
-              const el = document.getElementById('free-input') as HTMLTextAreaElement;
-              if (el) el.value = '跟外国同事解释项目为什么延期了';
-            }}
+            onClick={() => setCustomDesc('跟外国同事解释项目为什么延期了')}
           >
             💼 解释项目延期
           </button>
-          <button className={styles.btnGlow} style={{ marginLeft: 'auto' }}>
+          <button
+            className={styles.btnGlow}
+            style={{ marginLeft: 'auto' }}
+            onClick={() => {
+              const desc = customDesc.trim();
+              if (desc) {
+                navigate(`/practice/custom?desc=${encodeURIComponent(desc)}`);
+              }
+            }}
+          >
             开始→
           </button>
         </div>
       </div>
 
-      {/* ===== Voice Practice ===== */}
-      <button className={styles.speechCard} onClick={() => navigate('/speech')}>
-        <div className={styles.speechIcon}>🎤</div>
-        <div className={styles.speechInfo}>
-          <h3 className={styles.speechTitle}>语音对话练习</h3>
-          <p className={styles.speechDesc}>用语音和 AI 教练自由对话</p>
-        </div>
-        <svg className={styles.speechArrow} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-      </button>
+      {/* ===== Voice Practice (hidden — not yet implemented) ===== */}
+      {/* <button className={styles.speechCard} onClick={() => navigate('/speech')}>
+        ...
+      </button> */}
 
       {/* ===== Stats + XP ===== */}
       {userBasic && (

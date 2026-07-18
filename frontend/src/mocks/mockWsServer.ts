@@ -7,6 +7,7 @@ type MessageCallback = (data: string) => void;
 export class MockWebSocket {
   onmessage: MessageCallback | null = null;
   onclose: (() => void) | null = null;
+  readyState: number = WebSocket.OPEN;
 
   private sceneId: string = 'fast_food_order';
   private currentStepIndex: number = 0;
@@ -30,33 +31,27 @@ export class MockWebSocket {
 
         const scene = mockSceneDetails[this.sceneId];
         if (!scene) {
-          this.send({ type: 'error', code: 'NOT_FOUND', message: 'Scene not found' });
+          this._send({ type: 'error', code: 'NOT_FOUND', message: 'Scene not found' });
           return;
         }
 
-        // Send session_started first
-        this.send({
-          type: 'session_started',
-          sessionId: `mock-session-${Date.now()}`,
-          mode: scene.mode,
-        });
-
-        // Send initial coach greeting
-        this.dialogueIndex = 0;
         const greeting = scene.dialogueScript[0].text || 'Hello! Let\'s practice!';
         const choices = this.generateChoices(1);
-        this.delay(() => {
-          this.send({
-            type: 'coach_reply',
-            text: greeting,
-            choices,
-            metadata: {
-              currentStep: scene.progression[0].id,
-              sceneComplete: false,
-              improvementPoint: null,
-              consecutiveFail: 0,
-            },
-          });
+        this._send({
+          type: 'session_ready',
+          sessionId: `mock-session-${Date.now()}`,
+          mode: scene.mode,
+          goal: scene.goal,
+          vocabHints: scene.requiredWords,
+          patternHints: scene.requiredPatterns,
+          text: greeting,
+          choices,
+          metadata: {
+            currentStep: scene.progression[0].id,
+            sceneComplete: false,
+            improvementPoint: null,
+            consecutiveFail: 0,
+          },
         });
         break;
       }
@@ -87,14 +82,14 @@ export class MockWebSocket {
       }
 
       case 'end':
-        this.send({ type: 'session_ended', reason: 'user_ended' });
+        this._send({ type: 'session_ended', reason: 'user_ended' });
         break;
 
       case 'scene_random': {
         const ids = Object.keys(mockSceneDetails);
         const randomId = ids[Math.floor(Math.random() * ids.length)];
         const scene = mockSceneDetails[randomId];
-        this.send({
+        this._send({
           type: 'scene_matched',
           sceneId: randomId,
           sceneName: scene.name,
@@ -112,7 +107,7 @@ export class MockWebSocket {
       }
 
       case 'scene_custom':
-        this.send({
+        this._send({
           type: 'scene_matched',
           sceneId: `custom_${Date.now()}`,
           sceneName: msg.description.slice(0, 30),
@@ -129,7 +124,7 @@ export class MockWebSocket {
         break;
 
       case 'get_xp':
-        this.send({
+        this._send({
           type: 'xp_data',
           totalXp: this.totalXp,
           level: this.level,
@@ -141,7 +136,7 @@ export class MockWebSocket {
         break;
 
       case 'get_achievements':
-        this.send({
+        this._send({
           type: 'achievements_data',
           unlocked: 3,
           total: 8,
@@ -153,7 +148,7 @@ export class MockWebSocket {
         break;
 
       case 'get_mistakes':
-        this.send({
+        this._send({
           type: 'mistakes_data',
           totalMistakes: 7,
           totalCorrected: 3,
@@ -167,7 +162,7 @@ export class MockWebSocket {
         break;
 
       case 'add_to_notebook':
-        this.send({
+        this._send({
           type: 'notebook_added',
           entryId: `nb_${Date.now()}`,
           sentence: msg.sentence,
@@ -184,7 +179,12 @@ export class MockWebSocket {
   }
 
   close(): void {
+    this.readyState = WebSocket.CLOSED;
     this.onclose?.();
+  }
+
+  send(data: string): void {
+    this.handleClientMessage(data);
   }
 
   private processAnswer(isCorrect: boolean, userText: string): void {
@@ -203,13 +203,15 @@ export class MockWebSocket {
       if (levelUp) this.level = newLevel;
 
       // Send evaluation
-      this.send({
+      this._send({
         type: 'evaluation',
         pass: true,
         mistakes: [],
         grammarScore: grammar,
         vocabScore: vocab,
         fluencyScore: fluency,
+        translationTone: false,
+        translationDetail: null,
         masteryUpdates: {
           patterns: { "I'd like": 0.1 },
           vocabulary: { [userText.split(' ').slice(-1)[0]]: 0.05 },
@@ -218,7 +220,7 @@ export class MockWebSocket {
 
       // Send turn score
       this.delay(() => {
-        this.send({
+        this._send({
           type: 'turn_score',
           score,
           encouragementCn: encouragement.cn,
@@ -230,7 +232,7 @@ export class MockWebSocket {
 
         // Send XP granted
         this.delay(() => {
-          this.send({
+          this._send({
             type: 'xp_granted',
             xp: xpGained,
             newTotal: this.totalXp,
@@ -248,7 +250,7 @@ export class MockWebSocket {
           this.achievementCheckCount++;
           if (this.achievementCheckCount === 5) {
             this.delay(() => {
-              this.send({
+              this._send({
                 type: 'achievement_unlocked',
                 achievements: [{
                   id: 'five_turns',
@@ -267,7 +269,7 @@ export class MockWebSocket {
       // Check if scene is complete
       if (this.currentStepIndex >= scene.progression.length) {
         this.delay(() => {
-          this.send({
+          this._send({
             type: 'coach_reply',
             text: "Great job! \u2728\n\n\ud83c\udf89 Scene complete! You did amazing! Tap back to choose another scene.",
             choices: null,
@@ -282,7 +284,7 @@ export class MockWebSocket {
           // Scene complete XP bonus
           this.delay(() => {
             this.totalXp += 50;
-            this.send({
+            this._send({
               type: 'xp_granted',
               xp: 50,
               newTotal: this.totalXp,
@@ -306,17 +308,16 @@ export class MockWebSocket {
       const nextChoices = this.generateChoices(this.dialogueIndex + 1);
 
       this.delay(() => {
-        this.send({
-          type: 'coach_reply',
-          text: `Nice! ${nextCoachLine}`,
-          choices: nextChoices,
-          metadata: {
+        this.sendStreamedCoachReply(
+          `Nice! ${nextCoachLine}`,
+          nextChoices,
+          {
             currentStep: scene.progression[this.currentStepIndex].id,
             sceneComplete: false,
             improvementPoint: "Try to use the pattern: " + (scene.progression[this.currentStepIndex].requiredPatterns[0] || "I'd like ..."),
             consecutiveFail: 0,
           },
-        });
+        );
       });
     } else {
       this.consecutiveFail++;
@@ -329,19 +330,21 @@ export class MockWebSocket {
       const encouragement = getEncouragement(lowScore);
 
       // Send evaluation
-      this.send({
+      this._send({
         type: 'evaluation',
         pass: false,
         mistakes,
         grammarScore: grammar * 0.7,
         vocabScore: vocab * 0.7,
         fluencyScore: fluency * 0.7,
+        translationTone: false,
+        translationDetail: null,
         masteryUpdates: { patterns: {}, vocabulary: {} },
       });
 
       // Send turn score (still encouraged, min 60)
       this.delay(() => {
-        this.send({
+        this._send({
           type: 'turn_score',
           score: lowScore,
           encouragementCn: encouragement.cn,
@@ -366,17 +369,16 @@ export class MockWebSocket {
       const retryChoices = this.generateChoices(this.dialogueIndex + 1);
 
       this.delay(() => {
-        this.send({
-          type: 'coach_reply',
-          text: retryText + hintSuffix,
-          choices: retryChoices,
-          metadata: {
+        this.sendStreamedCoachReply(
+          retryText + hintSuffix,
+          retryChoices,
+          {
             currentStep: scene.progression[this.currentStepIndex].id,
             sceneComplete: false,
             improvementPoint: `Use the pattern: ${scene.progression[this.currentStepIndex].requiredPatterns[0] || "I'd like ..."}`,
             consecutiveFail: this.consecutiveFail,
           },
-        });
+        );
       });
     }
   }
@@ -389,16 +391,34 @@ export class MockWebSocket {
     if (!step) return [];
 
     const expected = scene.dialogueScript[nextUserIndex]?.expected || "I'd like a pizza, please.";
+    const wrongs = this.buildDistinctDistractors(expected);
+    const choices: ChoiceOption[] = [
+      { label: 'A', text: expected },
+      { label: 'B', text: wrongs[0] },
+      { label: 'C', text: wrongs[1] },
+    ];
+    // Shuffle labels A/B/C like the real backend
+    for (let i = choices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [choices[i], choices[j]] = [choices[j], choices[i]];
+    }
+    return choices.map((c, i) => ({ ...c, label: String.fromCharCode(65 + i) as 'A' | 'B' | 'C' }));
+  }
 
-    // A: correct answer
-    const correctText = expected;
+  /** Keep distractors visually distinct (avoid "I'd like" vs "I like"). */
+  private buildDistinctDistractors(expected: string): [string, string] {
+    const candidates: string[] = [];
+    const push = (text: string) => {
+      if (!text || text === expected) return;
+      if (candidates.includes(text)) return;
+      candidates.push(text);
+    };
 
-    // B: pattern error (missing 'd or auxiliary)
-    const patternError = expected
-      .replace("I'd like", "I like")
-      .replace("I am", "I");
+    if (/i'?d like/i.test(expected)) push(expected.replace(/i'?d like/i, 'I want'));
+    if (/i would like/i.test(expected)) push(expected.replace(/i would like/i, 'I want'));
+    if (/^yes,/i.test(expected)) push(expected.replace(/^yes,/i, 'No,'));
+    if (/thank you/i.test(expected)) push(expected.replace(/thank you/i, 'You welcome'));
 
-    // C: vocabulary error (wrong noun)
     const wrongWords: Record<string, string> = {
       pizza: 'rice',
       juice: 'water',
@@ -406,28 +426,60 @@ export class MockWebSocket {
       apple: 'banana',
       milk: 'coffee',
       price: 'money',
+      latte: 'tea',
+      muffin: 'bagel',
     };
-    let vocabError = expected;
     for (const [correct, wrong] of Object.entries(wrongWords)) {
       if (expected.toLowerCase().includes(correct)) {
-        vocabError = expected.replace(new RegExp(correct, 'i'), wrong);
+        push(expected.replace(new RegExp(correct, 'i'), wrong));
         break;
       }
     }
 
-    return [
-      { label: 'A', text: correctText },
-      { label: 'B', text: patternError },
-      { label: 'C', text: vocabError },
-    ];
+    push("I don't know.");
+    push('Can you repeat that?');
+    push('Sorry, I speak Chinese.');
+
+    return [candidates[0] ?? "I don't know.", candidates[1] ?? 'Can you repeat that?'];
   }
 
-  private send(msg: WsServerMessage): void {
+  private _send(msg: WsServerMessage): void {
     this.onmessage?.(JSON.stringify(msg));
   }
 
   private delay(fn: () => void): void {
     const ms = 800 + Math.random() * 700;
     setTimeout(fn, ms);
+  }
+
+  /**
+   * Simulates the real backend's `coach_reply_delta` * N + `coach_reply_done`
+   * protocol (word-by-word) instead of a single `coach_reply`, so the
+   * frontend's streaming UI can be developed/tested against the mock server
+   * with the same message contract as production.
+   */
+  private sendStreamedCoachReply(
+    text: string,
+    choices: ChoiceOption[] | null,
+    metadata: {
+      currentStep: string;
+      sceneComplete: boolean;
+      improvementPoint: string | null;
+      consecutiveFail: number;
+    },
+  ): void {
+    const words = text.split(' ');
+    let i = 0;
+    const sendNext = (): void => {
+      if (i >= words.length) {
+        this._send({ type: 'coach_reply_done', choices, metadata });
+        return;
+      }
+      const chunk = (i === 0 ? '' : ' ') + words[i];
+      this._send({ type: 'coach_reply_delta', textChunk: chunk });
+      i++;
+      setTimeout(sendNext, 50 + Math.random() * 60);
+    };
+    sendNext();
   }
 }

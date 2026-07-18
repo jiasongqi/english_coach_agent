@@ -1,0 +1,27 @@
+.word {
+  display: inline;
+  background: none;
+  border: none;
+  padding: 0 1px;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-bottom: 2px dotted var(--gold);
+  color: var(--gold);
+  transition: background 0.15s;
+}
+
+.word:active {
+  background: rgba(255, 217, 61, 0.15);
+  border-radius: 3px;
+}
+
+.wordUser {
+  color: rgba(255, 255, 255, 0.95);
+  border-bottom-color: rgba(255, 255, 255, 0.6);
+}
+
+.wordUser:active {
+  background: rgba(255, 255, 255, 0.15);
+}

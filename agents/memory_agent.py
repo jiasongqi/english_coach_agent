@@ -2,6 +2,8 @@ import json
 import os
 from datetime import datetime
 from models.schema import LearningEvent
+from tools.file_lock import safe_write_json, safe_append_text
+from tools.jsonl_rotation import maybe_rotate_jsonl
 
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,20 +27,20 @@ class MemoryAgent:
         return {}
 
     def _save_json(self, filename, data):
-        with open(os.path.join(self.base_path, filename), 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        safe_write_json(os.path.join(self.base_path, filename), data, indent=2)
 
     def append_learning_event(self, event: LearningEvent):
         path = os.path.join(self.base_path, 'learning_event.jsonl')
-        with open(path, 'a', encoding='utf-8') as f:
-            f.write(json.dumps(event.__dict__, ensure_ascii=False) + '\n')
+        maybe_rotate_jsonl(path)
+        safe_append_text(path, json.dumps(event.__dict__, ensure_ascii=False) + '\n')
 
     def update_mastery(self, updates: dict):
         for category, items in updates.items():
             if category not in self.mastery:
                 self.mastery[category] = {}
             for key, delta in items.items():
-                self.mastery[category][key] = round(self.mastery[category].get(key, 0.5) + delta, 2)
+                new_score = self.mastery[category].get(key, 0.5) + delta
+                self.mastery[category][key] = round(max(0.0, min(1.0, new_score)), 2)
         self._save_json('mastery.json', self.mastery)
 
     def update_mistake(self, mistakes: list):

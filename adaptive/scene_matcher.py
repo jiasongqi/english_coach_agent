@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Dict, List, Optional, Tuple
 
+from tools.file_lock import safe_write_json
+
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DEFAULT_MEMORY_PATH = os.path.join(_PROJECT_ROOT, "memory")
 
@@ -120,6 +122,149 @@ SCENE_ICONS: Dict[str, str] = {
     "social_dating": "💕",
 }
 
+# Map theme/meta-scenes to an actual YAML scene id so practice can load real content.
+THEME_TO_YAML: Dict[str, str] = {
+    "work_meeting": "presentation_l3",
+    "job_interview": "job_interview_l2",
+    "coffee_chat": "coffee_shop_l1",
+    "phone_call": "phone_call_l1",
+    "speech": "presentation_l3",
+    "travel": "travel_l1",
+    "business_negotiation": "negotiation_l3",
+    "social_dating": "making_friends_l2",
+}
+
+# Display names for real YAML scenes (used when theme meta is missing).
+YAML_SCENE_NAMES: Dict[str, str] = {
+    "restaurant_l1": "餐厅点餐",
+    "coffee_shop_l1": "咖啡店点单",
+    "supermarket_shopping_l1": "超市购物",
+    "self_introduction_l1": "自我介绍",
+    "travel_l1": "机场值机",
+    "hotel_checkin_l1": "酒店入住",
+    "banking_l1": "银行开户",
+    "phone_call_l1": "电话沟通",
+    "asking_directions_l1": "问路指路",
+    "shopping_clothes_l1": "买衣服",
+    "at_the_gym_l1": "健身房",
+    "doctor_visit_l2": "看医生",
+    "job_interview_l2": "英文面试",
+    "ordering_delivery_l2": "点外卖",
+    "making_friends_l2": "交友闲聊",
+    "presentation_l3": "项目汇报",
+    "negotiation_l3": "商务谈判",
+}
+
+YAML_SCENE_ICONS: Dict[str, str] = {
+    "restaurant_l1": "🍔",
+    "coffee_shop_l1": "☕",
+    "supermarket_shopping_l1": "🛒",
+    "self_introduction_l1": "👋",
+    "travel_l1": "✈️",
+    "hotel_checkin_l1": "🏨",
+    "banking_l1": "🏦",
+    "phone_call_l1": "📞",
+    "asking_directions_l1": "🗺️",
+    "shopping_clothes_l1": "👗",
+    "at_the_gym_l1": "🏋️",
+    "doctor_visit_l2": "🩺",
+    "job_interview_l2": "🎯",
+    "ordering_delivery_l2": "🛵",
+    "making_friends_l2": "🎉",
+    "presentation_l3": "📊",
+    "negotiation_l3": "🤝",
+}
+
+# Bilingual keywords for free-text custom matching -> YAML scene ids.
+# Longer / more specific phrases score higher. Avoid ultra-generic tokens
+# like "work" / "name" / "from" that false-match almost everything.
+CUSTOM_SCENE_KEYWORDS: List[Tuple[str, List[str]]] = [
+    ("presentation_l3", [
+        "项目汇报", "项目延期", "周会", "站会", "演示", "演讲", "汇报项目",
+        "presentation", "standup", "keynote", "status update", "project delay",
+        "汇报", "延期", "老板", "meeting", "deadline", "present",
+    ]),
+    ("job_interview_l2", [
+        "英文面试", "求职面试", "自我介绍面试", "面试", "求职", "简历",
+        "interview", "resume", "salary", "hire", "job interview",
+    ]),
+    ("coffee_shop_l1", [
+        "星巴克", "咖啡店", "燕麦拿铁", "点咖啡", "咖啡师",
+        "coffee shop", "starbucks", "latte", "cappuccino", "cafe", "oatmeal",
+        "咖啡", "拿铁",
+    ]),
+    ("phone_call_l1", [
+        "客服电话", "打电话", "电话沟通", "热线",
+        "customer service", "hotline", "phone call", "call support",
+        "电话", "客服",
+    ]),
+    ("travel_l1", [
+        "机场值机", "登机", "航班延误", "出国旅行",
+        "airport", "check-in", "check in", "flight", "boarding", "luggage",
+        "机场", "航班", "旅行", "机票",
+    ]),
+    ("hotel_checkin_l1", [
+        "酒店入住", "宾馆入住", "酒店前台", "订房",
+        "hotel check", "check-in hotel", "reservation", "front desk",
+        "酒店", "入住", "宾馆",
+    ]),
+    ("negotiation_l3", [
+        "商务谈判", "谈价格", "谈合同", "砍价商务",
+        "negotiate", "negotiation", "contract", "discount", "budget", "client deal",
+        "谈判", "合同", "折扣",
+    ]),
+    ("making_friends_l2", [
+        "交朋友", "派对聊天", "社交约会", "初次见面闲聊",
+        "make friends", "party", "dating", "first date", "social",
+        "交友", "约会", "派对", "朋友",
+    ]),
+    ("restaurant_l1", [
+        "餐厅点餐", "点外卖到店", "服务员", "菜单",
+        "restaurant", "waiter", "menu", "pizza", "burger", "order food",
+        "餐厅", "点餐", "汉堡", "披萨",
+    ]),
+    ("supermarket_shopping_l1", [
+        "超市购物", "逛超市", "买菜",
+        "supermarket", "grocery", "shopping aisle",
+        "超市", "买牛奶", "买水果",
+    ]),
+    ("doctor_visit_l2", [
+        "看医生", "医院挂号", "描述症状",
+        "doctor", "hospital", "symptom", "appointment", "clinic",
+        "医生", "医院", "生病", "感冒", "症状",
+    ]),
+    ("at_the_gym_l1", [
+        "健身房", "办会员", "锻炼",
+        "gym", "workout", "fitness", "membership", "exercise",
+        "健身", "运动",
+    ]),
+    ("banking_l1", [
+        "银行开户", "去银行", "存款取款",
+        "bank account", "deposit", "withdraw", "open an account",
+        "银行", "开户", "存款",
+    ]),
+    ("asking_directions_l1", [
+        "问路", "怎么走", "迷路", "地铁站在哪",
+        "ask for directions", "lost", "where is the", "train station",
+        "指路", "地铁站", "怎么去",
+    ]),
+    ("shopping_clothes_l1", [
+        "买衣服", "试衣服", "服装店",
+        "clothes", "dress", "shirt", "pants", "size", "fitting room",
+        "衣服", "尺码", "裙子",
+    ]),
+    ("ordering_delivery_l2", [
+        "点外卖", "外卖配送", "外卖",
+        "food delivery", "takeout", "delivery app",
+        "外卖", "送餐",
+    ]),
+    ("self_introduction_l1", [
+        "自我介绍", "介绍自己", "我叫",
+        "introduce myself", "self introduction", "my name is",
+        "介绍一下",
+    ]),
+]
+
 
 class MatchMode(str, Enum):
     RANDOM = "random"
@@ -172,19 +317,21 @@ class SceneMatcher:
             SceneMatchResult with full scene info.
         """
         if mode == MatchMode.WEAK_AREA and mastery_data:
-            scene_id = self._match_weak_area(mastery_data)
+            theme_scene_id = self._match_weak_area(mastery_data)
             reason = "这是你最需要提升的场景"
         elif mode == MatchMode.CUSTOM:
             # In custom mode, the frontend sends user's free-text description.
-            # This method returns a placeholder; actual matching happens via
-            # the custom_match() method which can call an LLM.
-            scene_id = self._match_random()
+            # custom_match() should be used instead; this branch is a safe fallback.
+            theme_scene_id = self._match_random()
             reason = "AI 根据你的描述匹配了这个场景"
         else:
-            scene_id = self._match_random()
+            theme_scene_id = self._match_random()
             reason = "随机匹配"
 
-        # Update state
+        # Map theme/meta scene to a real YAML scene id
+        scene_id = THEME_TO_YAML.get(theme_scene_id, theme_scene_id)
+
+        # Update state with the actual scene that will be practiced
         self.state.last_matched_scene = scene_id
         self.state.total_matches += 1
         if scene_id and scene_id not in self.state.recently_matched:
@@ -193,7 +340,7 @@ class SceneMatcher:
                 self.state.recently_matched = self.state.recently_matched[-self.MAX_RECENT:]
         self._save()
 
-        return self._build_result(scene_id, mode, reason)
+        return self._build_result(scene_id, mode, reason, theme_scene_id=theme_scene_id)
 
     def get_all_scenes(self, user_progress: Optional[Dict[str, float]] = None) -> List[dict]:
         """Return all scenes with theme/metadata for the scene selection page.
@@ -206,20 +353,15 @@ class SceneMatcher:
         """
         result = []
         for scene_id in self.all_scene_ids:
-            theme = SCENE_THEMES.get(scene_id, {})
             item = {
                 "sceneId": scene_id,
                 "name": SCENE_NAMES.get(scene_id, scene_id),
                 "icon": SCENE_ICONS.get(scene_id, "💬"),
-                "theme": {
-                    "gradient": theme.get("gradient", ""),
-                    "accent": theme.get("accent", "#888"),
-                    "vibe": theme.get("vibe", ""),
-                },
-                "difficulty": theme.get("difficulty", "B1"),
-                "estimatedMinutes": theme.get("estimated_minutes", 10),
-                "painPoints": theme.get("pain_points", []),
-                "immersionDescription": theme.get("immersion_description", ""),
+                "theme": self._frontend_theme(scene_id),
+                "difficulty": SCENE_THEMES.get(scene_id, {}).get("difficulty", "B1"),
+                "estimatedMinutes": SCENE_THEMES.get(scene_id, {}).get("estimated_minutes", 10),
+                "painPoints": SCENE_THEMES.get(scene_id, {}).get("pain_points", []),
+                "immersionDescription": SCENE_THEMES.get(scene_id, {}).get("immersion_description", ""),
                 "progress": user_progress.get(scene_id, 0.0) if user_progress else 0.0,
             }
             result.append(item)
@@ -234,11 +376,7 @@ class SceneMatcher:
             "sceneId": scene_id,
             "name": SCENE_NAMES.get(scene_id, scene_id),
             "icon": SCENE_ICONS.get(scene_id, "💬"),
-            "theme": {
-                "gradient": theme["gradient"],
-                "accent": theme["accent"],
-                "vibe": theme["vibe"],
-            },
+            "theme": self._frontend_theme(scene_id),
             "difficulty": theme["difficulty"],
             "estimatedMinutes": theme["estimated_minutes"],
             "painPoints": theme["pain_points"],
@@ -246,56 +384,65 @@ class SceneMatcher:
         }
 
     def custom_match(self, user_prompt: str) -> SceneMatchResult:
-        """Match a scene based on user's free-text description.
+        """Match a scene based on user's free-text description (ZH/EN).
 
-        In production, this would call an LLM to analyze the prompt and
-        select the most relevant scene. For now, it uses keyword matching
-        as a fallback.
-
-        Args:
-            user_prompt: free-text scene description from user
-
-        Returns:
-            SceneMatchResult with best-matching scene.
+        Uses scored bilingual keyword matching against real YAML scenes.
+        Falls back to random only when nothing scores above the threshold.
         """
-        prompt_lower = user_prompt.lower()
+        yaml_scene_id, score = self._score_custom_prompt(user_prompt)
 
-        # Keyword-to-scene mapping
-        keywords = {
-            "meeting|team|sync|standup|project|report|deadline": "work_meeting",
-            "interview|job|resume|salary|hire|apply": "job_interview",
-            "coffee|chat|colleague|teamate|weekend|gossip|break": "coffee_chat",
-            "phone|call|customer|service|support|hotline": "phone_call",
-            "speech|present|stage|audience|talk|keynote": "speech",
-            "travel|airport|flight|hotel|taxi|uber|luggage|delay": "travel",
-            "negotiate|deal|client|contract|price|discount|budget": "business_negotiation",
-            "date|partner|dinner|drink|bar|romance|social": "social_dating",
-            "food|restaurant|order|menu|waiter|bill": "work_meeting",  # fallback to general
-            "gym|workout|exercise|sport|fitness": "coffee_chat",  # lifestyle → coffee_chat
-        }
+        if yaml_scene_id and score > 0:
+            theme_scene_id = next(
+                (t for t, y in THEME_TO_YAML.items() if y == yaml_scene_id),
+                None,
+            )
+            scene_label = (
+                YAML_SCENE_NAMES.get(yaml_scene_id)
+                or SCENE_NAMES.get(theme_scene_id or "", "")
+                or yaml_scene_id
+            )
+            reason = f"根据描述匹配到「{scene_label}」"
+        else:
+            theme_scene_id = self._match_random()
+            yaml_scene_id = THEME_TO_YAML.get(theme_scene_id, theme_scene_id)
+            reason = "没找到很贴合的场景，先为你随机推荐一个（可再描述得更具体些）"
 
-        matched_scene = None
-        for keyword_group, scene_id in keywords.items():
-            for kw in keyword_group.split("|"):
-                if kw in prompt_lower:
-                    matched_scene = scene_id
-                    break
-            if matched_scene:
-                break
-
-        scene_id = matched_scene or self._match_random()
-        reason = f"AI 匹配: {user_prompt[:30]}{'...' if len(user_prompt) > 30 else ''}"
-
-        # Update state
-        self.state.last_matched_scene = scene_id
+        self.state.last_matched_scene = yaml_scene_id
         self.state.total_matches += 1
-        if scene_id not in self.state.recently_matched:
-            self.state.recently_matched.append(scene_id)
+        if yaml_scene_id not in self.state.recently_matched:
+            self.state.recently_matched.append(yaml_scene_id)
             if len(self.state.recently_matched) > self.MAX_RECENT:
                 self.state.recently_matched = self.state.recently_matched[-self.MAX_RECENT:]
         self._save()
 
-        return self._build_result(scene_id, MatchMode.CUSTOM, reason)
+        return self._build_result(
+            yaml_scene_id, MatchMode.CUSTOM, reason, theme_scene_id=theme_scene_id
+        )
+
+    def _score_custom_prompt(self, user_prompt: str) -> Tuple[Optional[str], float]:
+        """Return (best_scene_id, score). Score 0 means no usable match."""
+        prompt = (user_prompt or "").strip().lower()
+        if not prompt:
+            return None, 0.0
+
+        scores: Dict[str, float] = {}
+        for scene_id, keywords in CUSTOM_SCENE_KEYWORDS:
+            total = 0.0
+            for kw in keywords:
+                needle = kw.lower()
+                if not needle:
+                    continue
+                if needle in prompt:
+                    # Longer / more specific phrases weigh more.
+                    total += max(1.0, len(needle) / 2.0)
+            if total > 0:
+                scores[scene_id] = total
+
+        if not scores:
+            return None, 0.0
+
+        best_scene, best_score = max(scores.items(), key=lambda x: x[1])
+        return best_scene, best_score
 
     # ---- internal ----
 
@@ -318,24 +465,49 @@ class SceneMatcher:
             return self._match_random()
         return scene_id
 
-    def _build_result(self, scene_id: str, mode: MatchMode, reason: str) -> SceneMatchResult:
-        theme = SCENE_THEMES.get(scene_id, {})
+    def _build_result(
+        self,
+        scene_id: str,
+        mode: MatchMode,
+        reason: str,
+        theme_scene_id: Optional[str] = None,
+    ) -> SceneMatchResult:
+        # Prefer theme metadata when available; otherwise use YAML scene labels.
+        theme_key = theme_scene_id if theme_scene_id in SCENE_THEMES else None
+        name = (
+            (SCENE_NAMES.get(theme_key) if theme_key else None)
+            or YAML_SCENE_NAMES.get(scene_id)
+            or scene_id
+        )
+        icon = (
+            (SCENE_ICONS.get(theme_key) if theme_key else None)
+            or YAML_SCENE_ICONS.get(scene_id)
+            or "💬"
+        )
+        theme_for_ui = theme_key or scene_id
         return SceneMatchResult(
             scene_id=scene_id,
-            name=SCENE_NAMES.get(scene_id, scene_id),
-            icon=SCENE_ICONS.get(scene_id, "💬"),
-            theme={
-                "gradient": theme.get("gradient", ""),
-                "accent": theme.get("accent", "#888"),
-                "vibe": theme.get("vibe", ""),
-                "immersionDescription": theme.get("immersion_description", ""),
-                "painPoints": theme.get("pain_points", []),
-            },
-            difficulty=theme.get("difficulty", "B1"),
-            estimated_minutes=theme.get("estimated_minutes", 10),
+            name=name,
+            icon=icon,
+            theme=self._frontend_theme(theme_for_ui),
+            difficulty=SCENE_THEMES.get(theme_key or "", {}).get("difficulty", "B1"),
+            estimated_minutes=SCENE_THEMES.get(theme_key or "", {}).get("estimated_minutes", 10),
             match_mode=mode,
             match_reason=reason,
         )
+
+    def _frontend_theme(self, scene_id: str) -> dict:
+        """Return a theme dict matching the frontend SceneThemeData type."""
+        theme = SCENE_THEMES.get(scene_id, {})
+        accent = theme.get("accent", "#888")
+        return {
+            "backgroundGradient": theme.get("gradient", ""),
+            "accentColor": accent,
+            "textColor": "#FFFFFF",
+            "particleColor": accent + "80",
+            "immersionDescription": theme.get("immersion_description", ""),
+            "emoji": SCENE_ICONS.get(scene_id, "💬"),
+        }
 
     def _load(self) -> SceneMatcherState:
         if os.path.exists(self.filepath):
@@ -352,11 +524,9 @@ class SceneMatcher:
         return SceneMatcherState()
 
     def _save(self) -> None:
-        os.makedirs(self.base_path, exist_ok=True)
         payload = {
             "last_matched_scene": self.state.last_matched_scene,
             "recently_matched": self.state.recently_matched,
             "total_matches": self.state.total_matches,
         }
-        with open(self.filepath, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+        safe_write_json(self.filepath, payload, indent=2)

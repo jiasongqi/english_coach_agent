@@ -3,16 +3,27 @@
 import asyncio
 import json
 import logging
+import os
 import uuid
 from typing import Dict, Optional
 
 from fastapi import WebSocket, WebSocketDisconnect
 
-from agents.coach_agent import CoachAgent
-from agents.evaluator_agent import EvaluatorAgent
 from agents.memory_agent import MemoryAgent
 from orchestrator import Orchestrator
 from adaptive.scene_matcher import SceneMatcher, MatchMode
+from api.auth import decode_access_token, extract_bearer_token
+from api.errors import GENERIC_INTERNAL_MESSAGE, GENERIC_RATE_LIMIT_MESSAGE
+from api.metrics_registry import metrics
+from api.rate_limit import llm_limiter, ws_limiter
+from api.user_context import resolve_user_memory_path
+from config import settings
+from tools.validation import (
+    ValidationError,
+    validate_description,
+    validate_scene_id,
+    validate_user_input,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -20,15 +31,19 @@ logger = logging.getLogger(__name__)
 class PracticeSession:
     """Wraps an Orchestrator instance for a single WebSocket connection."""
 
-    def __init__(self):
-        self.coach = CoachAgent("Coach")
-        self.evaluator = EvaluatorAgent("Evaluator")
-        self.memory = MemoryAgent("Memory")
-        self.orchestrator = Orchestrator(self.coach, self.evaluator, self.memory)
+    def __init__(self, session_id: str, user_id: str):
+        memory_path = resolve_user_memory_path(user_id)
+        os.makedirs(memory_path, exist_ok=True)
+
+        self.session_id = session_id
+        self.user_id = user_id
+        # Coach/Evaluator agents are unused on the live turn path (CombinedTurnAgent
+        # is created lazily only for L2+ LLM fallback). Skip constructing them so
+        # scene start stays cheap for L1 choice mode.
+        self.memory = MemoryAgent("Memory", base_path=memory_path)
+        self.orchestrator = Orchestrator(None, None, self.memory)
         self.scene_loaded = False
-        self.scene_matcher = SceneMatcher(
-            base_path=self.memory.base_path,
-        )
+        self.scene_matcher = SceneMatcher(base_path=self.memory.base_path)
 
 
 class PracticeWsManager:
@@ -37,62 +52,114 @@ class PracticeWsManager:
     def __init__(self):
         self.sessions: Dict[str, PracticeSession] = {}
 
-    def create_session(self) -> str:
-        sid = str(uuid.uuid4())[:8]
-        self.sessions[sid] = PracticeSession()
+    def create_session(self, user_id: str) -> str:
+        sid = str(uuid.uuid4())
+        self.sessions[sid] = PracticeSession(session_id=sid, user_id=user_id)
+        metrics.inc("ws_sessions_created")
         return sid
 
     def get_session(self, session_id: str) -> Optional[PracticeSession]:
         return self.sessions.get(session_id)
 
     def remove_session(self, session_id: str):
-        self.sessions.pop(session_id, None)
+        if session_id in self.sessions:
+            self.sessions.pop(session_id, None)
+            metrics.inc("ws_sessions_removed")
+
+    @property
+    def active_count(self) -> int:
+        return len(self.sessions)
 
 
 manager = PracticeWsManager()
 
 
+def _resolve_ws_user_id(ws: WebSocket) -> str:
+    """Extract user id from WS query token or dev-mode default."""
+    token = ws.query_params.get("token")
+    if token:
+        return decode_access_token(token).user_id
+
+    if settings.auth_required:
+        raise PermissionError("Authentication required")
+
+    return settings.default_user_id
+
+
+def _rate_limit_key(ws: WebSocket, user_id: str) -> str:
+    client = ws.client
+    host = client.host if client else "unknown"
+    return f"ws:{user_id}:{host}"
+
+
 async def handle_practice_ws(ws: WebSocket):
     """Main WebSocket handler for practice sessions."""
+    user_id: str
+    try:
+        user_id = _resolve_ws_user_id(ws)
+    except Exception:
+        await ws.close(code=4001, reason="Authentication required")
+        return
+
     await ws.accept()
     session_id: Optional[str] = None
+    rate_key = _rate_limit_key(ws, user_id)
+    metrics.inc("ws_connections_total")
+    metrics.set_gauge("ws_active_sessions", manager.active_count)
 
     try:
         while True:
+            if not ws_limiter.is_allowed(rate_key):
+                await ws.send_json({
+                    "type": "error",
+                    "code": "RATE_LIMITED",
+                    "message": GENERIC_RATE_LIMIT_MESSAGE,
+                })
+                continue
+
             raw = await ws.receive_text()
             msg = json.loads(raw)
             msg_type = msg.get("type")
 
             if msg_type == "start":
-                session_id = manager.create_session()
+                session_id = manager.create_session(user_id)
                 session = manager.get_session(session_id)
                 scene_id = msg.get("sceneId", "restaurant_l1")
 
-                # Load scene via orchestrator
                 try:
-                    init_reply = session.orchestrator.load_scene(scene_id)
-                except Exception as e:
+                    scene_id = validate_scene_id(scene_id)
+                except ValidationError as e:
                     await ws.send_json({
                         "type": "error",
-                        "code": "SCENE_NOT_FOUND",
-                        "message": f"Scene '{scene_id}' not found: {str(e)}",
+                        "code": "INVALID_SCENE_ID",
+                        "message": str(e),
                     })
                     continue
 
-                mode = session.orchestrator.context.get("mode", "choice")
+                try:
+                    init_reply = session.orchestrator.load_scene(scene_id)
+                except (FileNotFoundError, ValidationError) as e:
+                    logger.warning("Failed to load scene %s: %s", scene_id, e)
+                    await ws.send_json({
+                        "type": "error",
+                        "code": "SCENE_NOT_FOUND",
+                        "message": f"Scene '{scene_id}' not found.",
+                    })
+                    continue
 
+                session.scene_loaded = True
+                mode = session.orchestrator.context.get("mode", "choice")
+                hints = _scene_hints(session.orchestrator)
+
+                choices = _build_choices(session, init_reply)
+                # Single message — faster first paint (choices + greeting together)
                 await ws.send_json({
-                    "type": "session_started",
+                    "type": "session_ready",
                     "sessionId": session_id,
                     "mode": mode,
-                    "xp": session.orchestrator.xp_manager.get_level_info(),
-                    "achievements": session.orchestrator.achievement_manager.get_summary(),
-                })
-
-                # Send initial coach greeting
-                choices = _build_choices(session, init_reply)
-                await ws.send_json({
-                    "type": "coach_reply",
+                    "goal": hints["goal"],
+                    "vocabHints": hints["vocabHints"],
+                    "patternHints": hints["patternHints"],
                     "text": init_reply,
                     "choices": choices,
                     "metadata": {
@@ -121,45 +188,61 @@ async def handle_practice_ws(ws: WebSocket):
                     })
                     continue
 
+                if not llm_limiter.is_allowed(rate_key):
+                    await ws.send_json({
+                        "type": "error",
+                        "code": "RATE_LIMITED",
+                        "message": GENERIC_RATE_LIMIT_MESSAGE,
+                    })
+                    continue
+
                 user_text = msg.get("text", "")
                 if msg_type == "user_choice":
                     user_text = msg.get("text", msg.get("choice", ""))
 
-                # Run through orchestrator (evaluator + adaptive + memory + coach)
-                # We need to intercept intermediate results for the frontend
+                try:
+                    user_text = validate_user_input(user_text)
+                except ValidationError as e:
+                    await ws.send_json({
+                        "type": "error",
+                        "code": "INPUT_TOO_LONG",
+                        "message": str(e),
+                    })
+                    continue
+
+                metrics.inc("ws_turns_total")
                 await _process_turn(ws, session, user_text)
 
             elif msg_type == "scene_random":
                 if not session_id:
-                    session_id = manager.create_session()
+                    session_id = manager.create_session(user_id)
                 session = manager.get_session(session_id)
-                scene_id = msg.get("sceneId")  # optional hint
                 result = session.scene_matcher.match(MatchMode.RANDOM)
                 await ws.send_json({
                     "type": "scene_matched",
                     "mode": "random",
-                    "scene": {
-                        "sceneId": result.scene_id,
-                        "name": result.name,
-                        "icon": result.icon,
-                        "difficulty": result.difficulty,
-                        "painLevel": result.pain_level,
-                        "matchReason": result.match_reason,
-                        "theme": result.theme,
-                    },
+                    "sceneId": result.scene_id,
+                    "sceneName": result.name,
+                    "icon": result.icon,
+                    "difficulty": result.difficulty,
+                    "estimatedMinutes": result.estimated_minutes,
+                    "matchReason": result.match_reason,
+                    "theme": result.theme,
                     "sessionId": session_id,
                 })
 
             elif msg_type == "scene_custom":
                 if not session_id:
-                    session_id = manager.create_session()
+                    session_id = manager.create_session(user_id)
                 session = manager.get_session(session_id)
                 user_desc = msg.get("description", "")
-                if not user_desc.strip():
+                try:
+                    user_desc = validate_description(user_desc)
+                except ValidationError as e:
                     await ws.send_json({
                         "type": "error",
                         "code": "MISSING_DESC",
-                        "message": "Please provide a scenario description.",
+                        "message": str(e),
                     })
                     continue
                 result = session.scene_matcher.custom_match(user_desc)
@@ -167,15 +250,13 @@ async def handle_practice_ws(ws: WebSocket):
                     "type": "scene_matched",
                     "mode": "custom",
                     "userDescription": user_desc,
-                    "scene": {
-                        "sceneId": result.scene_id,
-                        "name": result.name,
-                        "icon": result.icon,
-                        "difficulty": result.difficulty,
-                        "painLevel": result.pain_level,
-                        "matchReason": result.match_reason,
-                        "theme": result.theme,
-                    },
+                    "sceneId": result.scene_id,
+                    "sceneName": result.name,
+                    "icon": result.icon,
+                    "difficulty": result.difficulty,
+                    "estimatedMinutes": result.estimated_minutes,
+                    "matchReason": result.match_reason,
+                    "theme": result.theme,
                     "sessionId": session_id,
                 })
 
@@ -204,7 +285,10 @@ async def handle_practice_ws(ws: WebSocket):
                 await ws.send_json({
                     "type": "notebook_added",
                     "entryId": result["entry_id"],
-                    "words": result["words"],
+                    "sentence": result["sentence"],
+                    "keyWords": result["key_words"],
+                    "sceneId": result["scene_id"],
+                    "sceneName": result["scene_name"],
                     "xpGranted": result["xp_granted"],
                 })
 
@@ -299,6 +383,15 @@ async def handle_practice_ws(ws: WebSocket):
                     continue
                 scene_id = msg.get("sceneId")
                 if scene_id:
+                    try:
+                        scene_id = validate_scene_id(scene_id)
+                    except ValidationError as e:
+                        await ws.send_json({
+                            "type": "error",
+                            "code": "INVALID_SCENE_ID",
+                            "message": str(e),
+                        })
+                        continue
                     data = session.orchestrator.get_mistakes_by_scene(scene_id)
                 else:
                     data = session.orchestrator.get_mistake_book_summary()
@@ -321,24 +414,39 @@ async def handle_practice_ws(ws: WebSocket):
                 break
 
     except WebSocketDisconnect:
-        logger.info("WebSocket client disconnected")
+        logger.info("WebSocket client disconnected (user=%s)", user_id)
     except Exception as e:
-        logger.exception("WebSocket error")
+        logger.exception("WebSocket error (user=%s)", user_id)
+        metrics.inc("ws_errors_total")
         try:
             await ws.send_json({
                 "type": "error",
                 "code": "INTERNAL",
-                "message": str(e),
+                "message": GENERIC_INTERNAL_MESSAGE,
             })
         except Exception:
             pass
     finally:
         if session_id:
             manager.remove_session(session_id)
+        metrics.set_gauge("ws_active_sessions", manager.active_count)
+
+
+def _build_encouragement(pass_: bool, overall: int) -> tuple[str, str]:
+    """Return (cn, en) encouragement based on result."""
+    if pass_:
+        if overall >= 90:
+            return "太棒了！发音和表达都很地道！", "Excellent! Your expression sounds very natural."
+        if overall >= 70:
+            return "不错，继续保持！", "Good job, keep it up!"
+        return "答对了，还可以更自然哦。", "Correct! Let's make it even more natural."
+    if overall >= 50:
+        return "接近了，再看看改进点。", "Close! Check the improvement tip."
+    return "别灰心，多练几次就会了。", "Don't give up — practice makes perfect."
 
 
 async def _process_turn(ws: WebSocket, session: PracticeSession, user_text: str):
-    """Process one user turn: evaluate → adapt → memory → coach, send messages."""
+    """Process one user turn — send eval + coach reply first, bookkeeping after."""
     orch = session.orchestrator
     context = orch.context
 
@@ -356,142 +464,162 @@ async def _process_turn(ws: WebSocket, session: PracticeSession, user_text: str)
         })
         return
 
-    orch.dialogue_history.append(f"User: {user_text}")
-    history_str = "\n".join(orch.dialogue_history[-6:])
+    await ws.send_json({"type": "processing"})
+    logger.info("Processing turn for user=%s scene=%s", session.user_id, context.get("scene_id"))
 
-    state = {**context, "dialogue_history": history_str}
-
-    # TranslationDetector
-    translation_result = orch.translation_detector.detect(user_text)
-    if translation_result["has_translation_tone"]:
-        pattern = translation_result["pattern"]
-        orch.adaptive_engine.translationese_errors[pattern] = (
-            orch.adaptive_engine.translationese_errors.get(pattern, 0) + 1
-        )
-
-    # Evaluator
-    eval_result = await asyncio.to_thread(
-        session.evaluator.reply, user_text, state=state
-    )
-
-    # Send evaluation to frontend (enhanced with translation details + score)
-    await ws.send_json({
-        "type": "evaluation",
-        "pass": eval_result.pass_,
-        "mistakes": eval_result.mistakes,
-        "grammarScore": eval_result.grammar_score,
-        "vocabScore": eval_result.vocab_score,
-        "fluencyScore": eval_result.fluency_score,
-        "translationTone": translation_result["has_translation_tone"],
-        "translationDetail": {
-            "category": translation_result.get("category", ""),
-            "pattern": translation_result.get("pattern", ""),
-            "suggestion": translation_result.get("suggestion", ""),
-            "confidence": translation_result.get("confidence", 0),
-        } if translation_result["has_translation_tone"] else None,
-        "masteryUpdates": eval_result.mastery_updates,
-    })
-
-    # Update context
-    context["current_step"] = eval_result.current_step
-    context["improvement_point"] = eval_result.improvement_point
-    context["scene_complete"] = eval_result.scene_complete
-    if eval_result.pass_:
-        context["consecutive_fail"] = 0
-    else:
-        context["consecutive_fail"] = context.get("consecutive_fail", 0) + 1
-
-    # ---- XP + Achievement rewards (new) ----
-    rewards = orch.process_turn_rewards(eval_result, user_text)
-
-    # Send XP granted notification
-    await ws.send_json({
-        "type": "xp_granted",
-        "action": rewards["xp_granted"]["action"],
-        "amount": rewards["xp_granted"]["amount"],
-        "totalXp": rewards["xp_granted"]["total_xp"],
-        "currentLevel": rewards["xp_granted"]["current_level"],
-        "levelProgress": rewards["xp_granted"]["level_progress"],
-    })
-
-    # Send score card
-    await ws.send_json({
-        "type": "turn_score",
-        "overall": rewards["score"]["overall"],
-        "grammar": rewards["score"]["grammar"],
-        "vocab": rewards["score"]["vocab"],
-        "fluency": rewards["score"]["fluency"],
-    })
-
-    # Send newly unlocked achievements
-    for ach in rewards["new_achievements"]:
+    result = None
+    streamed_any = False
+    try:
+        async for kind, payload in orch.evaluate_and_respond_stream(user_text):
+            if kind == "eval":
+                result = payload
+                eval_result = result.eval_result
+                translation_result = result.translation_result
+                # Fast feedback first — user sees pass/fail before the coach
+                # reply text (which may still be streaming in) or persistence/XP.
+                await ws.send_json({
+                    "type": "evaluation",
+                    "pass": eval_result.pass_,
+                    "mistakes": eval_result.mistakes,
+                    "grammarScore": eval_result.grammar_score,
+                    "vocabScore": eval_result.vocab_score,
+                    "fluencyScore": eval_result.fluency_score,
+                    "improvementPoint": eval_result.improvement_point or None,
+                    "translationTone": translation_result.get("has_translation_tone", False),
+                    "translationDetail": {
+                        "category": translation_result.get("category", ""),
+                        "pattern": translation_result.get("pattern", ""),
+                        "suggestion": translation_result.get("suggestion", ""),
+                        "confidence": translation_result.get("confidence", 0),
+                    } if translation_result.get("has_translation_tone", False) else None,
+                    "masteryUpdates": eval_result.mastery_updates,
+                })
+            elif kind == "delta":
+                # Only the LLM fallback path emits deltas; fast-path/cache
+                # hits go straight from "eval" to "done" with no deltas.
+                if result is not None and not result.scene_just_completed:
+                    streamed_any = True
+                    await ws.send_json({"type": "coach_reply_delta", "textChunk": payload})
+            elif kind == "done":
+                result = payload
+    except Exception as e:
+        logger.exception("Turn processing failed for user=%s", session.user_id)
         await ws.send_json({
-            "type": "achievement_unlocked",
-            "achievementId": ach["achievementId"],
-            "nameZh": ach["nameZh"],
-            "icon": ach["icon"],
-            "descriptionZh": ach["descriptionZh"],
+            "type": "error",
+            "code": "LLM_ERROR",
+            "message": (
+                "AI service error. Check XIAOMI_API_KEY / XIAOMI_MODEL in .env. "
+                f"Detail: {type(e).__name__}"
+            ),
         })
+        return
 
-    # Adaptive engine
-    mastery_state = {
-        f"{cat}:{key}": score
-        for cat, items in session.memory.mastery.items()
-        for key, score in items.items()
-    }
-    adaptive_decision = await asyncio.to_thread(
-        orch.adaptive_engine.adapt, eval_result, mastery_state
-    )
+    eval_result = result.eval_result
 
-    # Memory
-    await asyncio.to_thread(
-        session.memory.reply, user_text, eval_result=eval_result, state=state
-    )
-
-    # Persist adaptive state
-    await asyncio.to_thread(
-        orch.adaptive_engine.save_state, session.memory
-    )
-
-    # Scene complete?
-    if context.get("scene_complete"):
-        # Grant scene completion rewards
-        completion_rewards = orch.process_scene_complete_rewards()
-
-        # Send XP for scene completion
-        await ws.send_json({
-            "type": "xp_granted",
-            "action": completion_rewards["xp_granted"]["action"],
-            "amount": completion_rewards["xp_granted"]["amount"],
-            "totalXp": completion_rewards["xp_granted"]["total_xp"],
-            "currentLevel": completion_rewards["xp_granted"]["current_level"],
-            "levelProgress": completion_rewards["xp_granted"]["level_progress"],
-        })
-
-        # Send newly unlocked achievements from scene complete
-        for ach in completion_rewards["new_achievements"]:
+    if not result.scene_just_completed:
+        choices = _build_choices(session, result.coach_reply)
+        metadata = {
+            "currentStep": context.get("current_step", ""),
+            "sceneComplete": False,
+            "improvementPoint": eval_result.improvement_point or None,
+            "consecutiveFail": context.get("consecutive_fail", 0),
+        }
+        if streamed_any:
+            # Text was already delivered as coach_reply_delta chunks — just
+            # signal completion + send choices/metadata.
             await ws.send_json({
-                "type": "achievement_unlocked",
-                "achievementId": ach["achievementId"],
-                "nameZh": ach["nameZh"],
-                "icon": ach["icon"],
-                "descriptionZh": ach["descriptionZh"],
+                "type": "coach_reply_done",
+                "choices": choices,
+                "metadata": metadata,
+            })
+        else:
+            # Fast-path/cache hit — full text was never streamed, send it
+            # in one shot exactly like before (frontend already knows this
+            # message type).
+            await ws.send_json({
+                "type": "coach_reply",
+                "text": result.coach_reply,
+                "choices": choices,
+                "metadata": metadata,
             })
 
-        # Build enhanced completion message with XP info
+    try:
+        result = await asyncio.to_thread(orch.complete_turn_bookkeeping, user_text, result)
+    except Exception:
+        logger.exception("Turn bookkeeping failed for user=%s", session.user_id)
+
+    rewards = orch.process_turn_rewards(eval_result, user_text)
+    score = rewards["score"]
+    enc_cn, enc_en = _build_encouragement(eval_result.pass_, score["overall"])
+
+    await ws.send_json({
+        "type": "xp_granted",
+        "xp": rewards["xp_granted"]["amount"],
+        "newTotal": rewards["xp_granted"]["total_xp"],
+        "levelUp": False,
+        "newLevel": rewards["xp_granted"]["current_level"],
+        "score": score["overall"],
+        "encouragementCn": enc_cn,
+        "encouragementEn": enc_en,
+        "grammarScore": score["grammar"] / 100.0,
+        "vocabScore": score["vocab"] / 100.0,
+        "fluencyScore": score["fluency"] / 100.0,
+    })
+
+    await ws.send_json({
+        "type": "turn_score",
+        "score": score["overall"],
+        "encouragementCn": enc_cn,
+        "encouragementEn": enc_en,
+        "grammarScore": score["grammar"] / 100.0,
+        "vocabScore": score["vocab"] / 100.0,
+        "fluencyScore": score["fluency"] / 100.0,
+    })
+
+    if rewards["new_achievements"]:
+        await ws.send_json({
+            "type": "achievement_unlocked",
+            "achievements": rewards["new_achievements"],
+        })
+
+    if result.scene_just_completed:
+        completion_rewards = orch.process_scene_complete_rewards()
+        comp_xp = completion_rewards["xp_granted"]
+        comp_enc_cn, comp_enc_en = _build_encouragement(True, 100)
+
+        await ws.send_json({
+            "type": "xp_granted",
+            "xp": comp_xp["amount"],
+            "newTotal": comp_xp["total_xp"],
+            "levelUp": False,
+            "newLevel": comp_xp["current_level"],
+            "score": score["overall"],
+            "encouragementCn": comp_enc_cn,
+            "encouragementEn": comp_enc_en,
+            "grammarScore": score["grammar"] / 100.0,
+            "vocabScore": score["vocab"] / 100.0,
+            "fluencyScore": score["fluency"] / 100.0,
+        })
+
+        if completion_rewards["new_achievements"]:
+            await ws.send_json({
+                "type": "achievement_unlocked",
+                "achievements": completion_rewards["new_achievements"],
+            })
+
         level_info = orch.xp_manager.get_level_info()
         completion_text = [
             "Great job! \u2728",
             "",
-            f"\U0001f4ca Scene complete! +{completion_rewards['xp_granted']['amount']} XP",
-            f"\U0001f31f Lv.{level_info['current_level']} | Total: {completion_rewards['xp_granted']['total_xp']} XP",
+            f"\U0001f4ca Scene complete! +{comp_xp['amount']} XP",
+            f"\U0001f31f Lv.{level_info['current_level']} | Total: {comp_xp['total_xp']} XP",
             "",
             "Tap back to choose another scene.",
         ]
         await ws.send_json({
             "type": "scene_completed",
             "text": "\n".join(completion_text),
-            "xpGranted": completion_rewards["xp_granted"],
+            "xpGranted": comp_xp,
             "metadata": {
                 "currentStep": context.get("current_step", ""),
                 "sceneComplete": True,
@@ -501,34 +629,22 @@ async def _process_turn(ws: WebSocket, session: PracticeSession, user_text: str)
         })
         return
 
-    # Coach
-    coach_state = {
-        **context,
-        "dialogue_history": history_str,
-        "pending_reviews": adaptive_decision.pending_reviews,
-        "recommendations": adaptive_decision.recommendations,
+
+def _scene_hints(orch) -> dict:
+    """Resolved vocabulary / pattern hints for the active session."""
+    words = [
+        w for w in orch.context.get("required_words", [])
+        if isinstance(w, str) and w and not w.startswith("{")
+    ]
+    patterns = [
+        p for p in orch.context.get("required_patterns", [])
+        if isinstance(p, str) and p
+    ]
+    return {
+        "vocabHints": words,
+        "patternHints": patterns,
+        "goal": orch.context.get("goal", ""),
     }
-    if adaptive_decision.pending_reviews:
-        coach_state["priority"] = "review"
-
-    coach_reply = await asyncio.to_thread(
-        session.coach.reply, user_text, state=coach_state
-    )
-
-    # Build choices for choice mode
-    choices = _build_choices(session, coach_reply)
-
-    await ws.send_json({
-        "type": "coach_reply",
-        "text": coach_reply,
-        "choices": choices,
-        "metadata": {
-            "currentStep": context.get("current_step", ""),
-            "sceneComplete": False,
-            "improvementPoint": eval_result.improvement_point,
-            "consecutiveFail": context.get("consecutive_fail", 0),
-        },
-    })
 
 
 def _build_choices(session: PracticeSession, coach_text: str) -> Optional[list]:
@@ -537,55 +653,9 @@ def _build_choices(session: PracticeSession, coach_text: str) -> Optional[list]:
     if orch.context.get("mode") != "choice":
         return None
 
-    scene_id = orch.context.get("scene_id", "")
-    current_step = orch.context.get("current_step", "")
-
-    # Load scene YAML to get expected answers
-    import yaml, os
-    scene_path = os.path.join(
-        os.path.dirname(__file__), "..", "scenes", f"{scene_id}.yaml"
-    )
-    if not os.path.exists(scene_path):
+    scene_data = getattr(orch, "_variated_scene", None)
+    if not scene_data:
         return None
 
-    with open(scene_path, "r", encoding="utf-8") as f:
-        scene_data = yaml.safe_load(f)
-
-    # Find the expected answer for the current step
-    progression = scene_data.get("progression", [])
-    step_idx = 0
-    for i, step in enumerate(progression):
-        if step.get("id") == current_step:
-            step_idx = i
-            break
-
-    dialogue = scene_data.get("dialogue_script", [])
-    # Expected answers are at odd indices (1, 3, 5, ...)
-    expected_idx = step_idx * 2 + 1
-    if expected_idx >= len(dialogue):
-        return None
-
-    expected = dialogue[expected_idx].get("expected", "")
-    if not expected:
-        return None
-
-    # A: correct, B: pattern error, C: vocab error
-    pattern_error = expected.replace("I\'d like", "I like").replace("I am", "I")
-
-    wrong_words = {
-        "pizza": "rice", "juice": "water", "burger": "noodle",
-        "apple": "banana", "milk": "coffee", "price": "money",
-        "name": "age", "teacher": "student", "reading": "sleeping",
-    }
-    vocab_error = expected
-    for correct, wrong in wrong_words.items():
-        if correct in expected.lower():
-            import re
-            vocab_error = re.sub(correct, wrong, expected, flags=re.IGNORECASE)
-            break
-
-    return [
-        {"label": "A", "text": expected},
-        {"label": "B", "text": pattern_error},
-        {"label": "C", "text": vocab_error},
-    ]
+    from tools.choice_fastpath import build_choices
+    return build_choices(scene_data, orch.context.get("current_step", ""))

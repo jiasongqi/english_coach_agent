@@ -68,6 +68,9 @@ def make_orchestrator(evaluator_return=None, coach_return="Coach response"):
     mock_memory.mastery = {}
     mock_memory._save_json = MagicMock()
     mock_memory._load_json = MagicMock(return_value={})
+    # Use a real temp directory as base_path so persistence helpers don't try
+    # to create a directory named after the MagicMock object.
+    mock_memory.base_path = tempfile.mkdtemp()
 
     orchestrator = Orchestrator(
         coach=mock_coach,

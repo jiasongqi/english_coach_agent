@@ -1,0 +1,46 @@
+scene_id: "asking_directions_l1"
+name: "Asking for Directions"
+level: "L1"
+goal: "Ask for directions and understand the response"
+difficulty: "basic"
+
+required_patterns:
+  - "Where is the ..."
+  - "Turn left / right"
+required_words:
+  - "left"
+  - "right"
+  - "straight"
+
+dialogue_script:
+  - role: "coach"
+    text: "Hi! You look lost. Can I help?"
+  - role: "user"
+    expected: "Where is the train station?"
+  - role: "coach"
+    text: "Go straight and turn left. It's on your right."
+  - role: "user"
+    expected: "Turn left? Thank you!"
+  - role: "coach"
+    text: "Yes! It's about five minutes."
+  - role: "user"
+    expected: "Thank you very much!"
+
+progression:
+  - id: ask_where
+    required_words:
+      - left
+  - id: confirm_direction
+    required_words:
+      - right
+      - straight
+  - id: thank
+    required_patterns:
+      - thank
+
+success_condition:
+  patterns_matched: 1
+  words_matched: 2
+  max_rounds: 6
+
+mode: "choice"

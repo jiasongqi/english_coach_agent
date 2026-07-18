@@ -16,6 +16,8 @@ import os
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+from tools.file_lock import safe_write_json
+
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _DEFAULT_MEMORY_PATH = os.path.join(_PROJECT_ROOT, "memory")
 
@@ -260,7 +262,6 @@ class MistakeBookManager:
         return MistakeBookData()
 
     def _save(self) -> None:
-        os.makedirs(self.base_path, exist_ok=True)
         payload = {
             "entries": {
                 eid: self._entry_to_dict(e) for eid, e in self.data.entries.items()
@@ -268,5 +269,4 @@ class MistakeBookManager:
             "total_words_collected": self.data.total_words_collected,
             "scenes_covered": self.data.scenes_covered,
         }
-        with open(self.filepath, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2, ensure_ascii=False)
+        safe_write_json(self.filepath, payload, indent=2)

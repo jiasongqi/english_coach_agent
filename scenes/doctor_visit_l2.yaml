@@ -1,0 +1,56 @@
+scene_id: "doctor_visit_l2"
+name: "Visiting the Doctor"
+level: "L2"
+goal: "Describe your symptoms to a doctor and understand their advice"
+difficulty: "intermediate"
+
+required_patterns:
+  - "I've been having ..."
+  - "It started ... ago"
+  - "I feel ..."
+required_words:
+  - "headache"
+  - "stomach"
+  - "medicine"
+  - "appointment"
+  - "symptoms"
+
+dialogue_script:
+  - role: "coach"
+    text: "Good morning! What brings you in today?"
+  - role: "user"
+    expected: "I've been having a headache for two days."
+  - role: "coach"
+    text: "I see. Can you describe the pain? Is it sharp or dull?"
+  - role: "user"
+    expected: "It's a dull pain. I feel it all the time."
+  - role: "coach"
+    text: "Have you taken any medicine for it?"
+  - role: "user"
+    expected: "No, I haven't taken any medicine yet."
+  - role: "coach"
+    text: "I recommend you take this medicine twice a day. Rest and drink plenty of water."
+  - role: "user"
+    expected: "Thank you, doctor. When should I come back for another appointment?"
+
+progression:
+  - id: describe_symptoms
+    required_words:
+      - headache
+      - symptoms
+  - id: describe_details
+    required_patterns:
+      - "I feel"
+  - id: discuss_medicine
+    required_words:
+      - medicine
+  - id: follow_up
+    required_words:
+      - appointment
+
+success_condition:
+  patterns_matched: 2
+  words_matched: 3
+  max_rounds: 8
+
+mode: "free"

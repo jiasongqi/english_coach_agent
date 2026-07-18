@@ -1,48 +1,56 @@
 scene_id: "coffee_shop_l1"
-name: "Coffee Shop"
+name: "At the Coffee Shop"
 level: "L1"
-goal: "Order a coffee and ask for the price"
+goal: "Order a drink and ask for the price"
 difficulty: "basic"
+
+variations:
+  drink:
+    - [latte, cappuccino, americano]
+    - [muffin, croissant, cookie]
+  size:
+    - "large"
+    - "medium"
+    - "small"
+  greeting:
+    - "Hi! What can I get you?"
+    - "Welcome! What would you like?"
+    - "Good morning! Ready to order?"
 
 required_patterns:
   - "I'd like ..."
-  - "How much ..."
 required_words:
-  - "coffee"
-  - "price"
+  - "{drink_0}"
+  - "{drink_1}"
+  - "please"
 
 dialogue_script:
   - role: "coach"
-    text: "Good morning! What can I get you?"
+    text: "{greeting}"
   - role: "user"
-    expected: "I'd like a coffee, please."
+    expected: "I'd like a {size} {drink_0}, please."
   - role: "coach"
-    text: "Sure! Large or small?"
+    text: "Would you like a {drink_1} with that?"
   - role: "user"
-    expected: "Large, please."
+    expected: "Yes, a {drink_1} please."
   - role: "coach"
     text: "That's 6 dollars."
   - role: "user"
-    expected: "How much is it?"
+    expected: "Thank you!"
 
 progression:
-  - id: order_coffee
+  - id: order_drink
     required_words:
-      - coffee
+      - "{drink_0}"
+  - id: add_food
+    required_words:
+      - "{drink_1}"
+  - id: pay
     required_patterns:
-      - "I'd like"
-  - id: choose_size
-    required_words:
-      - large
-      - small
-  - id: ask_price
-    required_words:
-      - price
-    required_patterns:
-      - "How much"
+      - thank
 
 success_condition:
-  patterns_matched: 2
+  patterns_matched: 1
   words_matched: 2
   max_rounds: 6
 
